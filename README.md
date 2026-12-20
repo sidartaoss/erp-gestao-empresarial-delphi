@@ -112,7 +112,7 @@ O script reutiliza a unidade e o grupo. Se já houver produto com o mesmo códig
 
 Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
 
-## Pedidos de venda (v1.4.0 em desenvolvimento)
+## Pedidos de venda (v1.4.0)
 
 Abra **Comercial → Pedidos de venda**, clique no botão do topo ou pressione **F7**. A janela é modal. Combine número ou nome do cliente, situação e período de emissão. Marque **Emissão de** para definir o início e **Emissão até** para definir o fim. Os limites são opcionais e inclusivos. Para pesquisar um dia, marque a mesma data nos dois campos. Clique em **Buscar** para aplicar ou em **Limpar** para voltar à lista completa.
 
