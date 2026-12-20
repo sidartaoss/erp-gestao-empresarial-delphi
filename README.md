@@ -22,14 +22,6 @@ F5 e F6 apenas selecionam os títulos disponíveis. Escolha o documento e use o 
 
 Abra **Empresas**, **Clientes** ou **Fornecedores** pelo painel central ou pelo menu **Cadastros**. A janela mostra somente os registros da categoria escolhida.
 
-**Consulta de empresas**
-
-Em **Cadastros > Empresas**, pesquise pela razão social ou pelo CNPJ e selecione a empresa para consultar os dados cadastrais. A imagem mostra a tela anterior à inclusão de múltiplos endereços.
-
-![Busca por Modelo com a empresa Modelo Comercial Ltda selecionada](docs/imagens/cadastro-empresa.png)
-
-**Cadastro atual com múltiplos endereços**
-
 ![Cadastro de cliente com dois endereços e indicação do principal](docs/imagens/cadastro-enderecos.png)
 
 - **Novo** abre uma ficha em branco. Informe nome ou razão social e documento. Empresas exigem CNPJ. Clientes e fornecedores aceitam CPF ou CNPJ.
@@ -117,10 +109,8 @@ Na linha com situação **Baixado**, o rodapé mostra o **Valor pago** registrad
 
 ## Como executar no Windows
 
-> **Instalação nova** — Use apenas o arquivo [`01_ESTRUTURA_INICIAL.sql`](Data/01_ESTRUTURA_INICIAL.sql) para criar a estrutura inicial. O [script antigo](Data/01_ESTRUTURA_INICIAL.sql.txt) foi preservado para consulta e contém dois CNPJs de demonstração inválidos. Se já usou essa versão, siga as orientações de atualização com o script 04 sem recriar o banco.
-
 1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto e ACBrValidador no Delphi.
-2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [o script inicial](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02 e 03 conforme a seção de atualização do Firebird.
+2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02 e 03 conforme a seção de atualização do Firebird.
 3. Crie `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
 
    ```ini
