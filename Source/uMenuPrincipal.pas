@@ -21,12 +21,11 @@ type
     btnBoleto: TButton;
     pnlCadastros: TPanel;
     lblCadastros: TLabel;
-    lblCadastrosStatus: TLabel;
     btnCadastro0: TButton;
     btnCadastro1: TButton;
     btnCadastro2: TButton;
-    lblCadastros3: TLabel;
-    lblCadastros4: TLabel;
+    btnCadastro3: TButton;
+    btnCadastro4: TButton;
     pnlFiscal: TPanel;
     lblFiscal: TLabel;
     lblFiscalStatus: TLabel;
@@ -51,6 +50,8 @@ type
     miCadastros2: TMenuItem;
     miCadastros3: TMenuItem;
     miCadastros4: TMenuItem;
+    miUnidades: TMenuItem;
+    miGrupos: TMenuItem;
     miComercial: TMenuItem;
     miComercial0: TMenuItem;
     miFinanceiro: TMenuItem;
@@ -70,6 +71,7 @@ type
     procedure FormActivate(Sender: TObject);
     procedure AbrirFinanceiro(Sender: TObject);
     procedure AbrirCadastro(Sender: TObject);
+    procedure AbrirCatalogo(Sender: TObject);
     procedure SairClick(Sender: TObject);
   end;
 
@@ -78,7 +80,7 @@ var
 
 implementation
 
-uses uDMConexao, uFrmPrincipal, uCadastro;
+uses uDMConexao, uFrmPrincipal, uCadastro, uCatalogo;
 
 {$R *.dfm}
 
@@ -122,6 +124,26 @@ begin
       Tela.Preparar(tcCliente)
     else
       Tela.Preparar(tcFornecedor);
+    Tela.ShowModal;
+  finally
+    Tela.Free;
+  end;
+end;
+
+procedure TfrmMenuPrincipal.AbrirCatalogo(Sender: TObject);
+var
+  Tela: TfrmCatalogo;
+begin
+  Tela := TfrmCatalogo.Create(Self);
+  try
+    if (Sender = btnCadastro3) or (Sender = miCadastros3) then
+      Tela.Preparar(tcProduto)
+    else if Sender = miUnidades then
+      Tela.Preparar(tcUnidade)
+    else if Sender = miGrupos then
+      Tela.Preparar(tcGrupo)
+    else
+      Tela.Preparar(tcRegra);
     Tela.ShowModal;
   finally
     Tela.Free;

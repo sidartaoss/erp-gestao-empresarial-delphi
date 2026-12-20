@@ -130,6 +130,9 @@
         <DCCReference Include="uEndereco.pas">
             <Form>frmEndereco</Form>
         </DCCReference>
+        <DCCReference Include="uCatalogo.pas">
+            <Form>frmCatalogo</Form>
+        </DCCReference>
         <DCCReference Include="uCadastro.pas">
             <Form>frmCadastro</Form>
         </DCCReference>

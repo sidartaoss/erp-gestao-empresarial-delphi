@@ -1,10 +1,12 @@
 # ERP Gestão Empresarial em Delphi
 
-Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes e fornecedores. Comercial e Fiscal estão em planejamento.
+Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. Comercial e Fiscal estão em planejamento.
 
 ## Menu principal
 
 ![Menu principal com os atalhos financeiros e a indicação de conexão ao Firebird](docs/imagens/menu-principal.png)
+
+A captura mostra a versão de desenvolvimento. Na v1.3.0, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
 Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Cada atalho define os filtros iniciais. Para retornar ao menu, clique em **Fechar** ou pressione **Esc**.
 
@@ -51,8 +53,8 @@ A tabela `ENDERECOS` referencia `PESSOAS` e `MUNICIPIOS`. Cada município refere
 Com o ERP fechado e sem outras sessões usando as tabelas, faça um backup. Execute somente os passos pendentes, na ordem abaixo.
 
 - Banco da v1.1.0 — aplique [02_CADASTROS.sql](Data/02_CADASTROS.sql) e depois [03_ENDERECOS.sql](Data/03_ENDERECOS.sql).
-- Banco com a tabela `PESSOAS` já ampliada pelo script 02 — aplique somente o script 03.
-- Banco com a migração 03 concluída — não repita os scripts.
+- Banco com a tabela `PESSOAS` já ampliada pelo script 02 — aplique o script 03.
+- Após a migração 03 (inclusive em bases v1.2.0), execute uma única vez [05_PRODUTOS_TRIBUTACAO.sql](Data/05_PRODUTOS_TRIBUTACAO.sql). O script 04 é opcional e corrige apenas documentos de demonstração.
 
 Use o isql do Firebird com `-ch UTF8 -b -n`. O script 03 cria as tabelas, confirma o esquema e depois transfere os endereços preenchidos como principais antes de remover as colunas antigas. Se ocorrer erro, interrompa a atualização e restaure o backup antes de repetir a migração. O executável anterior exige o esquema antigo.
 
@@ -64,6 +66,41 @@ Inclua ACBrCEP e suas dependências no caminho de bibliotecas do Delphi. Para Wi
 .\Source\PrepararOpenSSL.ps1 -Origem 'C:\ACBr\DLLs\OpenSSL\3.1.3\x86'
 ```
 
+
+## Produtos e tributação (v1.3.0)
+
+O menu **Cadastros** abre quatro opções na mesma janela modal. Use o seletor **Cadastro** para alternar entre elas. Finalize ou cancele a edição antes de trocar de cadastro.
+
+1. **Unidades de medida** — confira as siglas UN, KG e CX incluídas pelo script 05. Para incluir outra, use de um a seis caracteres alfanuméricos.
+2. **Grupos tributários** — crie um grupo para os produtos que compartilham as mesmas regras.
+3. **Produtos** — informe código, descrição, unidade, preço, origem, NCM e grupo. CEST e GTIN são opcionais. O sistema verifica o dígito do GTIN e impede duplicidade de código ou GTIN. Para retirar um item da consulta tributária, edite a situação para **Inativo**.
+4. **Tributação** — selecione o grupo, o regime, a operação e as UFs de origem e destino. Informe CFOP, alíquota de ICMS e o campo habilitado pelo regime (CST ou CSOSN). A data final é inclusiva. Deixe-a vazia para vigência aberta. Encerre a regra anterior antes de criar outra com a mesma combinação.
+
+Use **Buscar** ou Enter para filtrar, **Novo** para incluir e **Editar** ou duplo clique para alterar. Após salvar, a grade seleciona o registro gravado.
+
+![Cadastro de regras tributárias com venda de SP para SP](docs/imagens/regras-tributarias.png)
+
+A captura é anterior à correção da coluna de ICMS. A regra de exemplo representa uma alíquota de **18,00%**. A v1.3.0 usa formato percentual na grade.
+
+A configuração cobre compras, vendas e respectivas devoluções nacionais. O cadastro verifica formatos e consistência interna. A conferência dos códigos com tabelas fiscais oficiais, o cálculo de impostos e a emissão de NF-e ficam fora desta versão.
+
+A view `VW_PRODUTO_TRIBUTACAO` relaciona produtos ativos às regras de seu grupo. Para consultar a vigência de uma operação, use parâmetros com o tipo correspondente a cada coluna.
+
+```sql
+SELECT CFOP, CST, CSOSN, ALIQUOTA
+FROM VW_PRODUTO_TRIBUTACAO
+WHERE PRODUTO_ID = :PRODUTO AND REGIME = :REGIME AND OPERACAO = :OPERACAO
+  AND UF_ORIGEM = :ORIGEM AND UF_DESTINO = :DESTINO
+  AND INICIO <= :DATA_OPERACAO AND (FIM IS NULL OR FIM >= :DATA_OPERACAO)
+```
+
+### Dados de demonstração de produtos e tributação
+
+Após o script 05, execute [06_PRODUTOS_TRIBUTACAO_DEMO.sql](Data/06_PRODUTOS_TRIBUTACAO_DEMO.sql) com `isql -ch UTF8 -b` apenas em bases de demonstração. Em **Cadastros → Produtos**, busque **PROD001** (Produto de Demonstração, UN, R$ 150,00). Em **Cadastros → Tributação**, busque **Mercadorias para Revenda** para conferir a venda SP → SP no regime normal, com início em 01/01/2026, CFOP 5102, CST 00 e ICMS de 18,00%. Os valores são ilustrativos.
+
+O script reutiliza a unidade e o grupo. Se já houver produto com o mesmo código ou GTIN, preserva o cadastro existente. Se houver regra para a mesma combinação com vigência sobreposta, mantém a regra existente.
+
+Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
 
 ## Gestão de contas a pagar e a receber
 
@@ -110,7 +147,7 @@ Na linha com situação **Baixado**, o rodapé mostra o **Valor pago** registrad
 ## Como executar no Windows
 
 1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto e ACBrValidador no Delphi.
-2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02 e 03 conforme a seção de atualização do Firebird.
+2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03 e 05 conforme a seção de atualização do Firebird.
 3. Crie `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
 
    ```ini
