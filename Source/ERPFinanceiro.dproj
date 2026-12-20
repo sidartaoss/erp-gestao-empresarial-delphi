@@ -131,6 +131,10 @@
             <Form>frmEndereco</Form>
         </DCCReference>
         <DCCReference Include="uConfirmacao.pas"/>
+        <DCCReference Include="uFiscal.pas"><Form>frmFiscal</Form></DCCReference>
+        <DCCReference Include="uTesteFiscal.pas"/>
+        <DCCReference Include="uPreviaXML.pas"/>
+        <DCCReference Include="uGerarNFe.pas"/>
         <DCCReference Include="uPedidos.pas">
             <Form>frmPedidos</Form>
         </DCCReference>
