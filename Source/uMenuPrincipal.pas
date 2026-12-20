@@ -22,9 +22,9 @@ type
     pnlCadastros: TPanel;
     lblCadastros: TLabel;
     lblCadastrosStatus: TLabel;
-    lblCadastros0: TLabel;
-    lblCadastros1: TLabel;
-    lblCadastros2: TLabel;
+    btnCadastro0: TButton;
+    btnCadastro1: TButton;
+    btnCadastro2: TButton;
     lblCadastros3: TLabel;
     lblCadastros4: TLabel;
     pnlFiscal: TPanel;
@@ -69,6 +69,7 @@ type
     miSair: TMenuItem;
     procedure FormActivate(Sender: TObject);
     procedure AbrirFinanceiro(Sender: TObject);
+    procedure AbrirCadastro(Sender: TObject);
     procedure SairClick(Sender: TObject);
   end;
 
@@ -77,7 +78,7 @@ var
 
 implementation
 
-uses uDMConexao, uFrmPrincipal;
+uses uDMConexao, uFrmPrincipal, uCadastro;
 
 {$R *.dfm}
 
@@ -103,6 +104,24 @@ begin
     if (Sender = actBaixa) or (Sender = actBoleto) then
       Tela.cbSituacao.ItemIndex := 1;
 
+    Tela.ShowModal;
+  finally
+    Tela.Free;
+  end;
+end;
+
+procedure TfrmMenuPrincipal.AbrirCadastro(Sender: TObject);
+var
+  Tela: TfrmCadastro;
+begin
+  Tela := TfrmCadastro.Create(Self);
+  try
+    if (Sender = btnCadastro0) or (Sender = miCadastros0) then
+      Tela.Preparar(tcEmpresa)
+    else if (Sender = btnCadastro1) or (Sender = miCadastros1) then
+      Tela.Preparar(tcCliente)
+    else
+      Tela.Preparar(tcFornecedor);
     Tela.ShowModal;
   finally
     Tela.Free;

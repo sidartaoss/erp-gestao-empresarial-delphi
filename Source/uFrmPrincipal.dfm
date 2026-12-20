@@ -260,6 +260,7 @@ object frmGestaoTitulos: TfrmGestaoTitulos
       '  L.TIPO,'
       '  L.NUMERO_DOCUMENTO,'
       '  P.NOME_RAZAO AS PESSOA,'
+      '  P.CPF_CNPJ,'
       '  L.DATA_EMISSAO,'
       '  L.DATA_VENCIMENTO,'
       '  L.DATA_PAGAMENTO,'

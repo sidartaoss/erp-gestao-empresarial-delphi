@@ -4,6 +4,10 @@ uses
   System.SysUtils,
   System.IniFiles,
   Vcl.Forms,
+  uDocumentos in 'uDocumentos.pas',
+  uEnderecos in 'uEnderecos.pas',
+  uEndereco in 'uEndereco.pas' {frmEndereco},
+  uCadastro in 'uCadastro.pas' {frmCadastro},
   uMenuPrincipal in 'uMenuPrincipal.pas' {frmMenuPrincipal},
   uFrmPrincipal in 'uFrmPrincipal.pas' {frmGestaoTitulos},
   uDMConexao in 'uDMConexao.pas' {DataModule2: TDataModule};

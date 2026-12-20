@@ -1,6 +1,6 @@
 # ERP Gestão Empresarial em Delphi
 
-Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. Cadastros, Comercial e Fiscal estão em planejamento.
+Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes e fornecedores. Comercial e Fiscal estão em planejamento.
 
 ## Menu principal
 
@@ -17,6 +17,53 @@ Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Cada a
 | F6 | Preparar boleto | Recebimentos em aberto |
 
 F5 e F6 apenas selecionam os títulos disponíveis. Escolha o documento e use o botão correspondente na janela de gestão para executar a operação.
+
+## Cadastros básicos
+
+Abra **Empresas**, **Clientes** ou **Fornecedores** pelo painel central ou pelo menu **Cadastros**. A janela mostra somente os registros da categoria escolhida.
+
+![Cadastro de cliente com dois endereços e indicação do principal](docs/imagens/cadastro-enderecos.png)
+
+- **Novo** abre uma ficha em branco. Informe nome ou razão social e documento. Empresas exigem CNPJ. Clientes e fornecedores aceitam CPF ou CNPJ.
+- **Buscar** consulta nome, nome fantasia ou documento. Use o filtro de situação para incluir apenas ativos ou inativos.
+- **Editar** ou um duplo clique permite alterar a ficha. Use **Salvar** para gravar ou **Cancelar** para voltar à consulta.
+- **Inativar** preserva o cadastro e os vínculos financeiros. Selecione **Inativos** e clique em **Reativar** para voltar a usá-lo.
+
+O mesmo documento pode ser cliente e fornecedor. O banco impede duplicidade na mesma categoria, inclusive entre inativos. O sistema verifica os dígitos de CPF e CNPJ localmente, incluindo o [CNPJ alfanumérico](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf). A inscrição estadual é informativa. O cadastro de empresas ainda não separa os lançamentos financeiros por empresa.
+
+Ao salvar, o sistema destaca o campo incorreto e mantém os dados e endereços em edição. A validação local dos dígitos não confirma a situação cadastral na Receita Federal.
+
+Para bases antigas com dados de demonstração, execute [04_DOCUMENTOS_DEMO.sql](Data/04_DOCUMENTOS_DEMO.sql) após o script 02. A correção é opcional para novas instalações e preserva documentos já corrigidos.
+
+### Endereços e consulta de CEP
+
+1. Em **Novo** ou **Editar**, clique em **Adicionar**. Escolha Geral, Fiscal, Cobrança ou Entrega. É possível cadastrar várias entregas.
+2. Ao completar oito dígitos, a tela consulta o ViaCEP em segundo plano usando ACBrCEP. A consulta envia apenas o CEP. Confira logradouro, bairro, município, UF e código IBGE. Informe número e complemento. Se o serviço falhar, preencha manualmente ou clique em **Consultar CEP**.
+3. Clique em **Aplicar** para voltar à ficha. O primeiro endereço é o principal. Use **Tornar principal** para trocar a referência da grade. Ao remover o principal, o primeiro restante assume essa função.
+4. **Salvar** grava a pessoa e os endereços em uma transação. **Cancelar** descarta as alterações pendentes. A remoção de um endereço é definitiva após salvar.
+
+![Endereço de entrega preenchido pelo ACBrCEP](docs/imagens/consulta-cep.png)
+
+A tabela `ENDERECOS` referencia `PESSOAS` e `MUNICIPIOS`. Cada município referencia uma UF em `ESTADOS`. As 27 UFs são carregadas na migração. Municípios são cadastrados conforme o uso. O código IBGE é opcional no preenchimento manual. A aplicação verifica o formato e a consistência com os registros locais.
+
+### Atualização do Firebird
+
+Com o ERP fechado e sem outras sessões usando as tabelas, faça um backup. Execute somente os passos pendentes, na ordem abaixo.
+
+- Banco da v1.1.0 — aplique [02_CADASTROS.sql](Data/02_CADASTROS.sql) e depois [03_ENDERECOS.sql](Data/03_ENDERECOS.sql).
+- Banco com a tabela `PESSOAS` já ampliada pelo script 02 — aplique somente o script 03.
+- Banco com a migração 03 concluída — não repita os scripts.
+
+Use o isql do Firebird com `-ch UTF8 -b -n`. O script 03 cria as tabelas, confirma o esquema e depois transfere os endereços preenchidos como principais antes de remover as colunas antigas. Se ocorrer erro, interrompa a atualização e restaure o backup antes de repetir a migração. O executável anterior exige o esquema antigo.
+
+### Dependências da consulta de CEP
+
+Inclua ACBrCEP e suas dependências no caminho de bibliotecas do Delphi. Para Win32, execute [PrepararOpenSSL.ps1](Source/PrepararOpenSSL.ps1) no PowerShell a partir da raiz do projeto. O script copia as bibliotecas de 32 bits fornecidas pelo ACBr para a pasta do executável. Ajuste `-Origem` para o caminho local e use `-Configuracao Release` para a versão de distribuição.
+
+```powershell
+.\Source\PrepararOpenSSL.ps1 -Origem 'C:\ACBr\DLLs\OpenSSL\3.1.3\x86'
+```
+
 
 ## Gestão de contas a pagar e a receber
 
@@ -40,7 +87,7 @@ Combine **A receber** e **Vencido**. Na NF-1001, cinco dias de atraso a 0,33% de
 
 ### 4. Preparar um boleto
 
-Com um título a receber em aberto, clique em **Preparar boleto**. O ACBrValidador verifica um CNPJ fixo de teste. O aviso de CNPJ inválido permite continuar após clicar em **OK**.
+Com um título a receber em aberto, clique em **Preparar boleto**. O ACBrValidador utiliza o CPF ou CNPJ da pessoa vinculada ao título. A imagem abaixo ilustra um teste com um documento inválido. Os dados iniciais corrigidos têm dígitos verificadores válidos.
 
 ![Aviso do ACBrValidador sobre o CNPJ de teste](docs/imagens/boleto.png)
 
@@ -63,7 +110,7 @@ Na linha com situação **Baixado**, o rodapé mostra o **Valor pago** registrad
 ## Como executar no Windows
 
 1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto e ACBrValidador no Delphi.
-2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [o script inicial](Data/01_ESTRUTURA_INICIAL.sql.txt) uma única vez e confirme a transação.
+2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [o script inicial](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02 e 03 conforme a seção de atualização do Firebird.
 3. Crie `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
 
    ```ini
