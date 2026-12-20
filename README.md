@@ -78,9 +78,17 @@ O menu **Cadastros** abre quatro opções na mesma janela modal. Use o seletor *
 
 Use **Buscar** ou Enter para filtrar, **Novo** para incluir e **Editar** ou duplo clique para alterar. Após salvar, a grade seleciona o registro gravado.
 
+### Consulta de produtos
+
+Ao selecionar um produto, confira a unidade, o preço de venda, a situação e o grupo tributário na ficha.
+
+![Produto de Demonstração ativo com preço de R$ 150,00](docs/imagens/produtos.png)
+
+### Consulta de regras tributárias
+
 ![Cadastro de regras tributárias com venda de SP para SP](docs/imagens/regras-tributarias.png)
 
-A captura é anterior à correção da coluna de ICMS. A regra de exemplo representa uma alíquota de **18,00%**. A v1.3.0 usa formato percentual na grade.
+Busque o CFOP **5102** para conferir a venda de SP para SP. A grade exibe a alíquota de ICMS como **18,00%** e a ficha mostra **18,00** no campo de edição.
 
 A configuração cobre compras, vendas e respectivas devoluções nacionais. O cadastro verifica formatos e consistência interna. A conferência dos códigos com tabelas fiscais oficiais, o cálculo de impostos e a emissão de NF-e ficam fora desta versão.
 
