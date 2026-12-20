@@ -94,7 +94,7 @@ type
 
 implementation
 
-uses Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
+uses uConfirmacao, Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -375,7 +375,7 @@ end;
 procedure TfrmCatalogo.ConfirmarSaida(Sender: TObject; var CanClose: Boolean);
 begin
   if Salvar.Enabled then
-    CanClose := MessageDlg('Descartar a edição em andamento?',mtConfirmation,[mbYes,mbNo],0) = mrYes;
+    CanClose := ConfirmarAcao('Descartar alterações', 'Descartar a edição em andamento?');
 end;
 
 procedure TfrmCatalogo.Persistir;

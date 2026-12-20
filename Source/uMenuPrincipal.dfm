@@ -44,6 +44,14 @@ object frmMenuPrincipal: TfrmMenuPrincipal
         Font.Color = $00E6D5BD
         Font.Style = []
       end
+      object btnPedidos: TButton
+        Left = 381
+        Top = 34
+        Width = 198
+        Height = 38
+        Caption = 'Pedidos de venda (F7)'
+        OnClick = AbrirPedidos
+      end
       object lblEmpresa: TLabel
         Left = 732
         Top = 43
@@ -292,7 +300,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
     Top = 454
     Width = 160
     Height = 24
-    Caption = 'v1.3.0'
+    Caption = 'v1.4.0'
     ParentFont = False
     Font.Name = 'Segoe UI'
     Font.Height = -14
@@ -374,7 +382,8 @@ object frmMenuPrincipal: TfrmMenuPrincipal
         Caption = 'Com&ercial'
           object miComercial0: TMenuItem
             Caption = 'Pedidos de venda'
-            Enabled = False
+            ShortCut = 118
+            OnClick = AbrirPedidos
           end
       end
       object miFinanceiro: TMenuItem

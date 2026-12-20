@@ -36,6 +36,7 @@ type
     lblFiscal4: TLabel;
     lblConexao: TLabel;
     lblVersao: TLabel;
+    btnPedidos: TButton;
     btnSair: TButton;
     acoes: TActionList;
     actTitulos: TAction;
@@ -72,6 +73,7 @@ type
     procedure AbrirFinanceiro(Sender: TObject);
     procedure AbrirCadastro(Sender: TObject);
     procedure AbrirCatalogo(Sender: TObject);
+    procedure AbrirPedidos(Sender: TObject);
     procedure SairClick(Sender: TObject);
   end;
 
@@ -80,7 +82,7 @@ var
 
 implementation
 
-uses uDMConexao, uFrmPrincipal, uCadastro, uCatalogo;
+uses uDMConexao, uFrmPrincipal, uCadastro, uCatalogo, uPedidos;
 
 {$R *.dfm}
 
@@ -144,6 +146,18 @@ begin
       Tela.Preparar(tcGrupo)
     else
       Tela.Preparar(tcRegra);
+    Tela.ShowModal;
+  finally
+    Tela.Free;
+  end;
+end;
+
+procedure TfrmMenuPrincipal.AbrirPedidos(Sender: TObject);
+var
+  Tela: TfrmPedidos;
+begin
+  Tela := TfrmPedidos.Create(Self);
+  try
     Tela.ShowModal;
   finally
     Tela.Free;

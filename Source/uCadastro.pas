@@ -81,7 +81,7 @@ type
 
 implementation
 
-uses uEndereco, uDMConexao, uDocumentos, System.UITypes;
+uses uConfirmacao, uEndereco, uDMConexao, uDocumentos, System.UITypes;
 
 {$R *.dfm}
 
@@ -310,8 +310,7 @@ end;
 
 procedure TfrmCadastro.RemoverEndereco(Sender: TObject);
 begin
-  if MessageDlg('Remover este endereço ao salvar o cadastro?', mtConfirmation,
-    [mbYes, mbNo], 0, mbNo) <> mrYes then Exit;
+  if not ConfirmarAcao('Remover endereço', 'Remover este endereço ao salvar o cadastro?') then Exit;
   FEnderecos.Remover(lstEnderecos.ItemIndex);
   Listar(0);
 end;
@@ -416,8 +415,8 @@ end;
 procedure TfrmCadastro.AtivoClick(Sender: TObject);
 begin
   if qry.IsEmpty then Exit;
-  if MessageDlg(StringReplace(btnAtivo.Caption, '&', '', []) + ' o cadastro de ' +
-    qry.FieldByName('NOME_RAZAO').AsString + '?', mtConfirmation, [mbYes, mbNo], 0, mbNo) = mrYes then
+  if ConfirmarAcao('Alterar situação do cadastro', StringReplace(btnAtivo.Caption, '&', '', []) + ' o cadastro de ' +
+    qry.FieldByName('NOME_RAZAO').AsString + '?') then
     Gravar(True);
 end;
 
@@ -435,8 +434,7 @@ end;
 
 procedure TfrmCadastro.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
-  CanClose := not FEdicao or (MessageDlg('Descartar o cadastro em edição?',
-    mtConfirmation, [mbYes, mbNo], 0, mbNo) = mrYes);
+  CanClose := not FEdicao or (ConfirmarAcao('Descartar cadastro', 'Descartar o cadastro em edição?'));
 end;
 
 end.
