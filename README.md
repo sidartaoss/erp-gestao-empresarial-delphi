@@ -1,12 +1,12 @@
 # ERP Gestão Empresarial em Delphi
 
-Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A emissão de NF-e está em planejamento.
+Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0-dev inclui o módulo de NF-e em homologação.
 
 ## Menu principal
 
 ![Menu principal da v1.4.0 com o botão Pedidos de venda (F7)](docs/imagens/menu-principal.png)
 
-Na **v1.4.0**, pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
+Pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
 Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Os atalhos de F2 a F6 definem os filtros iniciais dos títulos. Para retornar ao menu, clique em **Fechar** ou pressione **Esc**.
 
@@ -18,6 +18,7 @@ Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Os ata
 | F5 | Baixa de títulos | Pagamentos e recebimentos em aberto |
 | F6 | Preparar boleto | Recebimentos em aberto |
 | F7 | Pedidos de venda | Pedidos de todas as situações, sem filtro de emissão |
+| F8 | Gerenciar NF-e | Pedidos confirmados e notas de homologação |
 
 F5 e F6 apenas selecionam os títulos disponíveis. Escolha o documento e use o botão correspondente na janela de gestão para executar a operação.
 
@@ -93,7 +94,7 @@ Ao selecionar um produto, confira a unidade, o preço de venda, a situação e o
 
 Busque o CFOP **5102** para conferir a venda de SP para SP. A grade exibe a alíquota de ICMS como **18,00%** e a ficha mostra **18,00** no campo de edição.
 
-A configuração cobre compras, vendas e respectivas devoluções nacionais. O cadastro verifica formatos e consistência interna. A conferência dos códigos com tabelas fiscais oficiais, o cálculo de impostos e a emissão de NF-e ficam fora desta versão.
+A configuração cobre compras, vendas e respectivas devoluções nacionais. O cadastro verifica formatos e consistência interna. Confira os códigos nas tabelas oficiais antes de utilizar o perfil de teste fiscal.
 
 A view `VW_PRODUTO_TRIBUTACAO` relaciona produtos ativos às regras de seu grupo. Para consultar a vigência de uma operação, use parâmetros com o tipo correspondente a cada coluna.
 
@@ -112,6 +113,85 @@ Após o script 05, execute [06_PRODUTOS_TRIBUTACAO_DEMO.sql](Data/06_PRODUTOS_TR
 O script reutiliza a unidade e o grupo. Se já houver produto com o mesmo código ou GTIN, preserva o cadastro existente. Se houver regra para a mesma combinação com vigência sobreposta, mantém a regra existente.
 
 Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
+
+## NF-e em homologação (v2.0.0-dev)
+
+Abra **Fiscal → Gerenciar NF-e** ou pressione **F8**. A janela é modal e usa ACBrNFe, modelo 55, leiaute 4.00. O ambiente está fixado em homologação. A imagem do menu acima registra a versão anterior.
+
+### Preparação
+
+1. Faça backup do Firebird. Após o script 08, execute [10_MODULO_FISCAL.sql](Data/10_MODULO_FISCAL.sql) uma vez com `isql -b -n -ch UTF8`. O script 09 é opcional para demonstração.
+2. Instale ACBrNFe e ACBrNFeDANFeFPDF com as dependências Win32, biblioteca de assinatura e schemas atualizados. Configure no Windows o certificado do emitente com chave privada e confira o acesso à homologação da UF.
+3. Acrescente a seção abaixo ao `config.ini` local, preservando a seção Firebird. Ajuste UF, série e primeiro número disponível e preencha o número de série do certificado Windows. Mantenha o arquivo fora do controle de versão.
+
+```ini
+[Fiscal]
+UF=SP
+NumeroSerie=
+Serie=1
+NumeroInicial=1
+Schemas=C:\ACBr\Exemplos\ACBrDFe\Schemas\NFe
+```
+
+4. Cadastre empresa ativa com CNPJ e IE e cliente ativo sem IE com CPF ou CNPJ válido. Informe endereço principal completo para ambos, incluindo CEP e código IBGE. Confirme o pedido pelo F7. Os dados fictícios do projeto exigem revisão antes de qualquer envio.
+
+### Bibliotecas XML do ACBr (Win32)
+
+Antes de abrir o ERP, execute na raiz do projeto os comandos para a configuração desejada. O [script PrepararLibXml2](Source/PrepararLibXml2.ps1) copia as DLLs x86 de `C:\ACBr\DLLs\LibXml2\x86` para a pasta do executável. Use `-Origem` para indicar outra instalação. O script preserva bibliotecas diferentes e avisa em caso de conflito.
+
+```powershell
+.\Source\PrepararLibXml2.ps1 -Configuracao Debug
+.\Source\PrepararLibXml2.ps1 -Configuracao Release
+```
+
+Se aparecer “XmlNode não pode ser nulo”, encerre o ERP, confira as bibliotecas na pasta da configuração ativa e inicie um novo processo. A prévia também depende da LibXml2.
+
+### Prévia local sem certificado
+
+Em uma base de demonstração com os scripts 06, 08 e 10, aplique [11_NFE_DEMO.sql](Data/11_NFE_DEMO.sql) com `isql -ch UTF8 -b -n`. O marcador `[DEMO-NFE-001]` evita duplicar o pedido ao repetir o script.
+
+1. Abra **Fiscal → Gerenciar NF-e (F8)** e selecione **EMITENTE DEMO NF-E LTDA**.
+2. Escolha na grade o pedido de **CLIENTE DEMO NF-E** com duas unidades de PROD001, total de R$ 300,00.
+3. Confira o aviso de pré-requisitos. A tela verifica endereços principais, documentos, produtos, valores e regra fiscal. O indicador do certificado verifica a configuração local, sem testar a validade.
+4. Clique em **Prévia XML**. Confira o ambiente 2, o modelo 55 e os itens. O número 1 e a chave são ilustrativos. A prévia não grava nota, não reserva numeração, não assina e não se comunica com a SEFAZ.
+5. Use **Validar estrutura XSD** para conferir o XML original com MSXML 6.0 no Windows. A tela informa o resultado ou o primeiro erro encontrado. Confira o caminho `Schemas` da seção `[Fiscal]` se faltarem arquivos.
+6. **Copiar XML** e **Salvar XML** usam o conteúdo original sem numeração ou realce. O arquivo é salvo em UTF-8. Trate o XML como dado privado.
+
+A visualização apresenta o resumo, a indentação e as cores somente na tela. O validador usa `nfe_v4.00.xsd` com uma cópia temporária de `leiauteNFe_v4.00.xsd` que permite omitir apenas a assinatura direta de `TNFe`. Os arquivos instalados ficam intactos. O resultado verifica a estrutura da prévia, sem comprovar validade fiscal, assinatura ou autorização. A emissão assinada mantém a validação original pelo ACBr.
+
+A demonstração usa dados fictícios de São Paulo e bloqueia assinatura e envio. Para o fluxo com certificado, use cadastros próprios e outro pedido.
+
+### DANFE, simulações e histórico local
+
+Depois do script 10, execute [12_VALIDACOES_FISCAIS.sql](Data/12_VALIDACOES_FISCAIS.sql) uma única vez com `isql -ch UTF8 -b -n`. Para incluir o exemplo opcional, use o script 11. As ações abaixo funcionam sem certificado e sem comunicação com a SEFAZ.
+
+1. Pressione **F8**, escolha a empresa e o pedido confirmado de demonstração e abra **Prévia XML**.
+2. Clique em **Validar estrutura XSD**. O histórico registra sucesso, erro de estrutura ou impossibilidade de concluir a validação.
+3. Clique em **DANFE demo (PDF)**. O ACBrNFeDANFeFPDF usa a prévia de homologação sem protocolo. O arquivo abre no leitor padrão e fica em `%LOCALAPPDATA%\ERPFinanceiro\Homologacao\Demonstracao`. A marca de demonstração identifica o documento sem valor fiscal. O PDF contém dados cadastrais e deve permanecer privado.
+4. Selecione um cenário e clique em **Simular rejeição**. A mensagem mostra o motivo e a orientação. A escolha é manual e não indica um erro detectado no XML.
+5. Abra **Histórico local** na prévia ou **Histórico de testes locais** na tela fiscal. A grade exibe os eventos mais recentes primeiro. Selecione uma linha com o mouse ou as setas para ver o emitente, os detalhes e a orientação correspondente. O resultado traz texto e cor. Verde indica estrutura compatível, azul indica PDF gerado, vermelho identifica rejeição simulada ou estrutura inválida e âmbar indica validação não concluída.
+6. Selecione **DANFE de demonstração** e clique em **Reabrir DANFE (PDF)** para abrir o arquivo original no leitor padrão. Se o arquivo tiver sido movido ou excluído, o histórico permanece disponível e o botão fica desabilitado. Gerar outra prévia cria um novo registro.
+
+| Cenário simulado | Ação sugerida |
+|---|---|
+| 203 — Emitente sem habilitação | Conferir o credenciamento do emitente na UF e no ambiente selecionado. |
+| 204 — Duplicidade | Consultar a chave e verificar o protocolo. |
+| 539 — Duplicidade com chave diferente | Comparar emitente, série, número e chave antes de qualquer reenvio. |
+
+Os códigos seguem o [Manual de Orientação do Contribuinte, Anexo I](https://hom.nfe.fazenda.gov.br/Portal/exibirArquivo.aspx?AspxAutoDetectCookieSupport=1&conteudo=8Jb+bFd3mdM%3D). A tabela `FISCAL_TESTES` guarda apenas eventos locais. Essas ações não alteram a situação comercial, não reservam número e não alimentam o histórico de transmissões. O botão **DANFE PDF** da tela fiscal continua exclusivo para notas autorizadas.
+
+### Fluxo de teste
+
+- **Status da SEFAZ** consulta o serviço de homologação da UF configurada.
+- **Gerar e validar** monta, assina e valida o XML localmente. Confira com **Exportar XML** antes de transmitir. A validação local ainda exige o certificado.
+- **Enviar NF-e** pede confirmação e transmite os dados à SEFAZ. A tela mostra código, motivo e histórico. Corrija o cadastro ou regra indicado na rejeição e gere novamente quando disponível.
+- **Consultar** verifica a chave após uma resposta incerta. Uma pendência ou duplicidade exige conciliação. Se a consulta não resolver, confira a chave no ambiente de homologação antes de intervir na base. O sistema bloqueia reenvio automático.
+- **DANFE PDF** fica disponível para nota autorizada. XML exportado e PDF ficam em `%LOCALAPPDATA%\ERPFinanceiro\Homologacao`. Restrinja o acesso à pasta e aos backups.
+- **Cancelar NF-e** exige justificativa e confirmação. O cancelamento fiscal preserva o pedido. Cancele o pedido separadamente se necessário.
+
+### Limites do perfil de demonstração
+
+Uma nota por pedido, venda interna presencial de mercadoria nacional, cliente consumidor final sem IE e regime normal. O sistema procura a regra vigente na emissão para CFOP 5102 e CST 00, calcula ICMS por item e usa PIS/COFINS 99 zerados, pagamento em dinheiro e sem frete. A numeração é local por empresa e série. Use uma série exclusiva para o teste. A versão não calcula IBS/CBS, não contempla todos os cenários tributários e não oferece emissão em produção. A autorização depende da validação da SEFAZ.
 
 ## Pedidos de venda (v1.4.0)
 
@@ -201,8 +281,8 @@ Na linha com situação **Baixado**, o rodapé mostra o **Valor pago** registrad
 
 ## Como executar no Windows
 
-1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto e ACBrValidador no Delphi.
-2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03, 05, 07 e 08 conforme a seção de atualização do Firebird.
+1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto, ACBrValidador, ACBrCEP, ACBrNFe e ACBrNFeDANFeFPDF no Delphi.
+2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03, 05, 07, 08, 10 e 12 conforme a seção de atualização do Firebird.
 3. Crie `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
 
    ```ini

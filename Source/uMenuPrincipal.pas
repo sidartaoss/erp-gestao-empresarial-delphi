@@ -29,7 +29,7 @@ type
     pnlFiscal: TPanel;
     lblFiscal: TLabel;
     lblFiscalStatus: TLabel;
-    lblFiscal0: TLabel;
+    btnFiscal: TButton;
     lblFiscal1: TLabel;
     lblFiscal2: TLabel;
     lblFiscal3: TLabel;
@@ -63,16 +63,13 @@ type
     miBoleto: TMenuItem;
     miFiscal: TMenuItem;
     miFiscal0: TMenuItem;
-    miFiscal1: TMenuItem;
-    miFiscal2: TMenuItem;
-    miFiscal3: TMenuItem;
-    miFiscal4: TMenuItem;
     miSistema: TMenuItem;
     miSair: TMenuItem;
     procedure FormActivate(Sender: TObject);
     procedure AbrirFinanceiro(Sender: TObject);
     procedure AbrirCadastro(Sender: TObject);
     procedure AbrirCatalogo(Sender: TObject);
+    procedure AbrirFiscal(Sender: TObject);
     procedure AbrirPedidos(Sender: TObject);
     procedure SairClick(Sender: TObject);
   end;
@@ -82,7 +79,7 @@ var
 
 implementation
 
-uses uDMConexao, uFrmPrincipal, uCadastro, uCatalogo, uPedidos;
+uses uDMConexao, uFrmPrincipal, uCadastro, uCatalogo, uPedidos, uFiscal;
 
 {$R *.dfm}
 
@@ -157,6 +154,18 @@ var
   Tela: TfrmPedidos;
 begin
   Tela := TfrmPedidos.Create(Self);
+  try
+    Tela.ShowModal;
+  finally
+    Tela.Free;
+  end;
+end;
+
+procedure TfrmMenuPrincipal.AbrirFiscal(Sender: TObject);
+var
+  Tela: TfrmFiscal;
+begin
+  Tela := TfrmFiscal.Create(Self);
   try
     Tela.ShowModal;
   finally

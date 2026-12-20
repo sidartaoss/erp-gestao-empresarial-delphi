@@ -215,24 +215,20 @@ object frmMenuPrincipal: TfrmMenuPrincipal
         Top = 53
         Width = 160
         Height = 24
-        Caption = 'Em planejamento'
+        Caption = 'Homologa'#231#227'o'
         ParentFont = False
         Font.Name = 'Segoe UI'
         Font.Height = -13
         Font.Color = $00776150
         Font.Style = [fsBold]
       end
-      object lblFiscal0: TLabel
+      object btnFiscal: TButton
         Left = 20
-        Top = 93
-        Width = 160
-        Height = 24
-        Caption = 'Emiss'#227'o de NF-e'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
+        Top = 84
+        Width = 240
+        Height = 34
+        Caption = 'Gerenciar NF-e (F8)'
+        OnClick = AbrirFiscal
       end
       object lblFiscal1: TLabel
         Left = 20
@@ -300,7 +296,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
     Top = 454
     Width = 160
     Height = 24
-    Caption = 'v1.4.0'
+    Caption = 'v2.0.0-dev'
     ParentFont = False
     Font.Name = 'Segoe UI'
     Font.Height = -14
@@ -407,24 +403,9 @@ object frmMenuPrincipal: TfrmMenuPrincipal
       object miFiscal: TMenuItem
         Caption = '&Fiscal'
           object miFiscal0: TMenuItem
-            Caption = 'Emiss'#227'o de NF-e'
-            Enabled = False
-          end
-          object miFiscal1: TMenuItem
-            Caption = 'Consulta de NF-e'
-            Enabled = False
-          end
-          object miFiscal2: TMenuItem
-            Caption = 'Cancelamento'
-            Enabled = False
-          end
-          object miFiscal3: TMenuItem
-            Caption = 'DANFE'
-            Enabled = False
-          end
-          object miFiscal4: TMenuItem
-            Caption = 'Rejei'#231#245'es'
-            Enabled = False
+            Caption = 'Gerenciar NF-e'
+            ShortCut = 119
+            OnClick = AbrirFiscal
           end
       end
       object miSistema: TMenuItem
