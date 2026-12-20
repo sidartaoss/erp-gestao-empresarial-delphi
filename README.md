@@ -4,9 +4,9 @@ Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo fi
 
 ## Menu principal
 
-![Menu principal da v1.4.0 com o botão Pedidos de venda (F7)](docs/imagens/menu-principal.png)
+![Menu principal da v2.0.0-dev com Pedidos de venda (F7) e Gerenciar NF-e (F8)](docs/imagens/menu-principal.png)
 
-Pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
+Pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para acessar o módulo fiscal, pressione **F8** ou clique em **Gerenciar NF-e** no painel **Fiscal**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
 Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Os atalhos de F2 a F6 definem os filtros iniciais dos títulos. Para retornar ao menu, clique em **Fechar** ou pressione **Esc**.
 
@@ -116,7 +116,72 @@ Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](D
 
 ## NF-e em homologação (v2.0.0-dev)
 
-Abra **Fiscal → Gerenciar NF-e** ou pressione **F8**. A janela é modal e usa ACBrNFe, modelo 55, leiaute 4.00. O ambiente está fixado em homologação. A imagem do menu acima registra a versão anterior.
+Abra **Fiscal → Gerenciar NF-e** ou pressione **F8**. A janela é modal e usa ACBrNFe, modelo 55, leiaute 4.00. O ambiente está fixado em homologação.
+
+### Módulo fiscal em imagens
+
+O pedido 3 ilustra uma venda de duas unidades de PROD001 por R$ 300,00. O exemplo funciona sem certificado e sem transmissão à SEFAZ.
+
+#### 1. Selecionar o pedido e conferir o XML
+
+Em **Gerenciar NF-e (F8)**, selecione a empresa e o pedido confirmado. O pedido 3 aparece como **SEM NOTA**. A mensagem verde indica que os dados foram conferidos para a prévia local. Sem certificado configurado, a assinatura e o envio ficam desabilitados.
+
+![Gestão de NF-e em homologação com o pedido 3 de R$ 300,00 selecionado e a prévia local habilitada](docs/imagens/fiscal-gestao.png)
+
+Clique em **Prévia XML**. O cabeçalho resume a venda. **Copiar XML** e **Salvar XML** preservam o conteúdo original, sem as cores e a numeração da tela.
+
+Clique em **Validar estrutura XSD** para verificar o leiaute 4.00. A mensagem em verde indica que a estrutura passou na validação local com assinatura opcional. A autorização da SEFAZ é uma etapa separada.
+
+![Prévia XML do pedido 3 com total de R$ 300,00 e resultado da validação estrutural XSD](docs/imagens/fiscal-xsd.png)
+
+#### 2. Visualizar o DANFE de demonstração
+
+Na prévia, clique em **DANFE demo (PDF)** para abrir o documento no leitor padrão. Confira os produtos, as quantidades e os totais. A página reproduzida abaixo traz a marca de homologação e o aviso de ausência de autorização.
+
+<details>
+<summary>Ver a página completa do DANFE de demonstração</summary>
+
+![DANFE de demonstração do pedido 3 em ambiente de homologação, sem valor fiscal](docs/imagens/fiscal-danfe.png)
+
+</details>
+
+#### 3. Simular rejeições
+
+Escolha um cenário na prévia e clique em **Simular rejeição**. O ERP apresenta o motivo e sugere uma ação. A simulação é local e preserva o pedido.
+
+**203 — Emitente não habilitado.** Confira se o emitente está habilitado para emitir NF-e na UF e no ambiente selecionados.
+
+![Simulação local da rejeição 203 com orientação sobre a habilitação do emitente](docs/imagens/fiscal-simulacao.png)
+
+<details>
+<summary>204 — Duplicidade de NF-e</summary>
+
+Consulte a chave da nota e confira o protocolo antes de considerar um novo envio.
+
+![Simulação da rejeição 204 com orientação para consultar a chave e o protocolo](docs/imagens/fiscal-rejeicao-204.png)
+
+</details>
+
+<details>
+<summary>539 — Duplicidade com chave diferente</summary>
+
+Compare o CNPJ, a série, o número e a chave com os da nota já registrada para identificar a divergência.
+
+![Simulação da rejeição 539 com orientação para comparar as chaves de acesso](docs/imagens/fiscal-rejeicao-539.png)
+
+</details>
+
+#### 4. Consultar o histórico de validações
+
+Abra **Histórico local** na prévia ou **Histórico de testes locais** na tela fiscal. A grade mostra os eventos mais recentes primeiro. Selecione uma linha para consultar o emitente, o resultado e a orientação. No exemplo, a rejeição simulada 539 está selecionada.
+
+![Histórico do pedido 3 com os indicadores de resultado e o painel de detalhes da rejeição 539](docs/imagens/fiscal-historico.png)
+
+#### 5. Reabrir o DANFE
+
+Selecione a linha **DANFE de demonstração**. Se o arquivo original estiver disponível, clique em **Reabrir DANFE (PDF)** para consultá-lo no leitor padrão.
+
+![Registro de PDF gerado selecionado com o nome do arquivo e o botão Reabrir DANFE habilitado](docs/imagens/fiscal-reabrir-danfe.png)
 
 ### Preparação
 
