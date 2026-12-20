@@ -1,0 +1,21 @@
+# Git metadata
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+# Windows / Delphi
+*.pas text eol=crlf
+*.dfm text=auto eol=crlf
+*.dpr text eol=crlf
+*.dproj text eol=crlf
+*.sql text eol=crlf
+*.ps1 text eol=crlf
+README.md text eol=crlf
+*.res binary
+*.png binary
+
+# Preserve mixed line endings from SVN until both repositories are normalized.
+/Data/02_CADASTROS.sql -text !eol
+/Data/03_ENDERECOS.sql -text !eol
+/Source/PrepararOpenSSL.ps1 -text !eol
+/Source/uDocumentos.pas -text !eol
+/Source/uEnderecos.pas -text !eol
