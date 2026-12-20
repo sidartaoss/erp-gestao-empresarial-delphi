@@ -140,57 +140,42 @@ object frmMenuPrincipal: TfrmMenuPrincipal
         Font.Color = $0048311A
         Font.Style = [fsBold]
       end
+      object btnCadastro0: TButton
+        Left = 18
+        Top = 60
+        Width = 244
+        Height = 38
+        Caption = 'Empresas'
+        OnClick = AbrirCadastro
+      end
+      object btnCadastro1: TButton
+        Left = 18
+        Top = 106
+        Width = 244
+        Height = 38
+        Caption = 'Clientes'
+        OnClick = AbrirCadastro
+      end
+      object btnCadastro2: TButton
+        Left = 18
+        Top = 152
+        Width = 244
+        Height = 38
+        Caption = 'Fornecedores'
+        OnClick = AbrirCadastro
+      end
       object lblCadastrosStatus: TLabel
         Left = 20
-        Top = 53
-        Width = 160
-        Height = 24
+        Top = 208
         Caption = 'Em planejamento'
-        ParentFont = False
         Font.Name = 'Segoe UI'
-        Font.Height = -13
-        Font.Color = $00776150
         Font.Style = [fsBold]
-      end
-      object lblCadastros0: TLabel
-        Left = 20
-        Top = 93
-        Width = 160
-        Height = 24
-        Caption = 'Empresas'
+        Font.Height = -13
         ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
-      end
-      object lblCadastros1: TLabel
-        Left = 20
-        Top = 131
-        Width = 160
-        Height = 24
-        Caption = 'Clientes'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
-      end
-      object lblCadastros2: TLabel
-        Left = 20
-        Top = 169
-        Width = 160
-        Height = 24
-        Caption = 'Fornecedores'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
       end
       object lblCadastros3: TLabel
         Left = 20
-        Top = 207
+        Top = 236
         Width = 160
         Height = 24
         Caption = 'Produtos'
@@ -202,7 +187,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
       end
       object lblCadastros4: TLabel
         Left = 20
-        Top = 245
+        Top = 262
         Width = 160
         Height = 24
         Caption = 'Tributa'#231#227'o'
@@ -324,7 +309,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
     Top = 454
     Width = 160
     Height = 24
-    Caption = 'v1.1.0'
+    Caption = 'v1.2.0-dev'
     ParentFont = False
     Font.Name = 'Segoe UI'
     Font.Height = -14
@@ -375,15 +360,15 @@ object frmMenuPrincipal: TfrmMenuPrincipal
         Caption = '&Cadastros'
           object miCadastros0: TMenuItem
             Caption = 'Empresas'
-            Enabled = False
+            OnClick = AbrirCadastro
           end
           object miCadastros1: TMenuItem
             Caption = 'Clientes'
-            Enabled = False
+            OnClick = AbrirCadastro
           end
           object miCadastros2: TMenuItem
             Caption = 'Fornecedores'
-            Enabled = False
+            OnClick = AbrirCadastro
           end
           object miCadastros3: TMenuItem
             Caption = 'Produtos'

@@ -60,7 +60,7 @@ implementation
 
 {$R *.dfm}
 
-uses uDMConexao;
+uses uDMConexao, uDocumentos;
 
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
 begin
@@ -260,19 +260,21 @@ begin
   if not btnValidarBoleto.Enabled then
     Exit;
 
-  // 1. Validação de CNPJ/CPF com TACBrValidador
-  ACBrValidador1.TipoDocto := docCNPJ;
-  ACBrValidador1.Documento := '12.345.678/0001-99';
+  ACBrValidador1.Documento := NormalizarDocumento(qryLancamentos.FieldByName('CPF_CNPJ').AsString);
+  if Length(ACBrValidador1.Documento) = 11 then
+    ACBrValidador1.TipoDocto := docCPF
+  else
+    ACBrValidador1.TipoDocto := docCNPJ;
   if not ACBrValidador1.Validar then
     ShowMessage('Aviso ACBrValidador: ' + ACBrValidador1.MsgErro);
 
-  // 2. Montagem do título financeiro com TACBrBoleto
   ACBrBoleto1.ListadeBoletos.Clear;
   Titulo := ACBrBoleto1.CriarTituloNaLista;
   Titulo.Vencimento := qryLancamentos.FieldByName('DATA_VENCIMENTO').AsDateTime;
   Titulo.DataDocumento := qryLancamentos.FieldByName('DATA_EMISSAO').AsDateTime;
   Titulo.NumeroDocumento := qryLancamentos.FieldByName('NUMERO_DOCUMENTO').AsString;
   Titulo.ValorDocumento := qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency;
+  Titulo.Sacado.CNPJCPF := qryLancamentos.FieldByName('CPF_CNPJ').AsString;
   Titulo.Sacado.NomeSacado := qryLancamentos.FieldByName('PESSOA').AsString;
 
   ShowMessage(Format('Título %s carregado no ACBrBoleto para %s (Valor: R$ %.2f)',
