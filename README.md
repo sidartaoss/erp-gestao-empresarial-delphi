@@ -1,6 +1,6 @@
 # ERP Gestão Empresarial em Delphi
 
-Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. Comercial e Fiscal estão em planejamento.
+Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A emissão de NF-e está em planejamento.
 
 ## Menu principal
 
@@ -56,6 +56,8 @@ Com o ERP fechado e sem outras sessões usando as tabelas, faça um backup. Exec
 - Banco com a tabela `PESSOAS` já ampliada pelo script 02 — aplique o script 03.
 - Após a migração 03 (inclusive em bases v1.2.0), execute uma única vez [05_PRODUTOS_TRIBUTACAO.sql](Data/05_PRODUTOS_TRIBUTACAO.sql). O script 04 é opcional e corrige apenas documentos de demonstração.
 
+- Para pedidos de venda, aplique [07_PEDIDOS_VENDA.sql](Data/07_PEDIDOS_VENDA.sql) e depois [08_SITUACAO_PEDIDOS.sql](Data/08_SITUACAO_PEDIDOS.sql) uma única vez. Se o script 07 já foi aplicado, execute somente o 08. Os pedidos existentes começam como rascunhos.
+
 Use o isql do Firebird com `-ch UTF8 -b -n`. O script 03 cria as tabelas, confirma o esquema e depois transfere os endereços preenchidos como principais antes de remover as colunas antigas. Se ocorrer erro, interrompa a atualização e restaure o backup antes de repetir a migração. O executável anterior exige o esquema antigo.
 
 ### Dependências da consulta de CEP
@@ -110,6 +112,54 @@ O script reutiliza a unidade e o grupo. Se já houver produto com o mesmo códig
 
 Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
 
+## Pedidos de venda (v1.4.0 em desenvolvimento)
+
+Abra **Comercial → Pedidos de venda**, clique no botão do topo ou pressione **F7**. A janela é modal. Combine número ou nome do cliente, situação e período de emissão. Marque **Emissão de** para definir o início e **Emissão até** para definir o fim. Os limites são opcionais e inclusivos. Para pesquisar um dia, marque a mesma data nos dois campos. Clique em **Buscar** para aplicar ou em **Limpar** para voltar à lista completa.
+
+Na consulta, a ficha mostra os dados em modo de leitura. O resumo conta produtos distintos e soma quantidades por unidade de medida. Duas linhas do mesmo produto com 2 UN e 3 UN representam um produto e 5 UN. A situação aparece por escrito e em cores, com orientação sobre as ações disponíveis.
+
+1. Clique em **Novo pedido**, escolha um cliente ativo e confira a data de emissão.
+2. Selecione um produto ativo. A tela sugere o preço atual do catálogo. Informe a quantidade (até três casas decimais) e o preço unitário (até duas) sem separador de milhar. Clique em **Adicionar** para incluir a linha.
+3. Para ajustar uma linha, use duplo clique e depois **Aplicar**. **Remover** retira a linha da edição. **Descartar edição** abandona as mudanças do pedido.
+4. Clique em **Salvar rascunho**. O pedido recebe um número e os preços ficam registrados nos itens. O total soma os subtotais arredondados individualmente para centavos.
+5. **Confirmar pedido** bloqueia a edição. **Cancelar pedido** encerra um rascunho ou pedido confirmado e mantém o histórico. O cancelamento é definitivo.
+
+A confirmação é comercial. Não há geração automática de título financeiro, baixa de estoque ou emissão de NF-e nesta etapa.
+
+### Pedido de demonstração
+
+Em uma base de demonstração, após os scripts 06, 07 e 08, execute [09_PEDIDO_VENDA_DEMO.sql](Data/09_PEDIDO_VENDA_DEMO.sql) com `isql -ch UTF8 -b`. O script cria um rascunho com a data de execução para CLIENTE EXEMPLO LTDA, com duas unidades de PROD001 a R$ 150,00 cada. O Firebird gera o número. Para localizar o pedido, use **Limpar** e filtre por **Rascunho**.
+
+Mantenha o prefixo `[DEMO-PV-001]` na observação. O script usa esse marcador para preservar o pedido em reexecuções, inclusive após confirmação ou cancelamento.
+
+### Rascunho, confirmação e cancelamento
+
+As confirmações usam **Sim** e **Não**, com **Não** selecionado por padrão. Algumas capturas são anteriores à tradução dos botões.
+
+**Rascunho.** O filtro de emissão localiza o pedido nº 1. Confira as duas unidades de PROD001 a R$ 150,00 cada. Use **Editar** para corrigir o pedido antes de confirmar.
+
+![Pedido em rascunho com filtro de emissão e total de R$ 300,00](docs/imagens/pedido-rascunho.png)
+
+**Confirmação.** Clique em **Confirmar pedido**. O aviso informa que os itens ficarão bloqueados. Escolha **Sim** para prosseguir ou **Não** para manter o rascunho.
+
+![Aviso de bloqueio da edição ao confirmar o pedido](docs/imagens/pedido-confirmacao.png)
+
+**Pedido confirmado.** A situação aparece em verde na ficha. Os botões **Editar** e **Confirmar pedido** ficam desabilitados. Os itens e o total de R$ 300,00 permanecem disponíveis para consulta.
+
+![Pedido confirmado com duas unidades e edição bloqueada](docs/imagens/pedido-confirmado.png)
+
+**Cancelar pedido.** Confira o número exibido antes de prosseguir. Escolha **Não** para manter o pedido como está ou **Sim** para cancelá-lo definitivamente.
+
+![Aviso de cancelamento definitivo do pedido nº 1](docs/imagens/pedido-cancelamento.png)
+
+**Pedido cancelado.** A ficha mostra **CANCELADO** em vermelho e fica disponível apenas para consulta. O histórico preserva as duas unidades de PROD001 a R$ 150,00 cada, com total de R$ 300,00.
+
+![Pedido cancelado com os itens preservados e as ações de edição, confirmação e cancelamento desabilitadas](docs/imagens/pedido-cancelado.png)
+
+**Teste manual** — adicione duas unidades de PROD001 a R$ 150,00 e uma segunda linha de 1,5 unidade a R$ 9,99. Confira R$ 314,99, salve e pesquise pelo número. Confirme o pedido, confira o bloqueio de edição e teste o cancelamento apenas em uma base de demonstração.
+
+Para testes de banco, use uma cópia com cliente ativo e PROD001 ativo. Execute [Teste_Pedidos_Venda.sql](Data/Teste_Pedidos_Venda.sql) e [Teste_Situacao_Pedidos.sql](Data/Teste_Situacao_Pedidos.sql). Os resultados esperados são duas linhas de itens somando 314,99 no primeiro teste e nove cenários no segundo. Ambos executam rollback, mas a sequência de IDs pode avançar.
+
 ## Gestão de contas a pagar e a receber
 
 ### 1. Consultar os títulos
@@ -142,7 +192,7 @@ O ACBrBoleto carrega o título em memória pelo **valor original** de R$ 1.500,0
 
 ### 5. Confirmar ou cancelar a baixa
 
-Clique em **Baixar título** e confira o documento, a pessoa e o total. Escolha **No** para cancelar ou **Yes** para gravar a data atual, os juros, o valor pago e a situação em uma única transação. Se a atualização falhar, a aplicação desfaz a transação.
+Clique em **Baixar título** e confira o documento, a pessoa e o total. Escolha **Não** para cancelar ou **Sim** para gravar a data atual, os juros, o valor pago e a situação em uma única transação. Se a atualização falhar, a aplicação desfaz a transação.
 
 ![Confirmação da baixa da NF-1001 por R$ 1.524,75](docs/imagens/baixa.png)
 
@@ -155,7 +205,7 @@ Na linha com situação **Baixado**, o rodapé mostra o **Valor pago** registrad
 ## Como executar no Windows
 
 1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto e ACBrValidador no Delphi.
-2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03 e 05 conforme a seção de atualização do Firebird.
+2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03, 05, 07 e 08 conforme a seção de atualização do Firebird.
 3. Crie `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
 
    ```ini

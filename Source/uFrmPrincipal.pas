@@ -60,7 +60,7 @@ implementation
 
 {$R *.dfm}
 
-uses uDMConexao, uDocumentos;
+uses uConfirmacao, uDMConexao, uDocumentos;
 
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
 begin
@@ -211,10 +211,9 @@ begin
   if not btnBaixar.Enabled then Exit;
   ValorJuros := Juros;
   ValorTotal := qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency + ValorJuros;
-  if MessageDlg(Format('Confirmar a baixa de %s (%s) por %s?',
+  if not ConfirmarAcao('Confirmar baixa', Format('Confirmar a baixa de %s (%s) por %s?',
     [qryLancamentos.FieldByName('NUMERO_DOCUMENTO').AsString,
-     qryLancamentos.FieldByName('PESSOA').AsString, Moeda(ValorTotal)]),
-    mtConfirmation, [mbYes, mbNo], 0, mbNo) <> mrYes then Exit;
+     qryLancamentos.FieldByName('PESSOA').AsString, Moeda(ValorTotal)])) then Exit;
 
   qryExec := TFDQuery.Create(nil);
   try
