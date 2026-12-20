@@ -4,19 +4,20 @@ Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo fi
 
 ## Menu principal
 
-![Menu principal com os atalhos financeiros e a indicação de conexão ao Firebird](docs/imagens/menu-principal.png)
+![Menu principal da v1.4.0 com o botão Pedidos de venda (F7)](docs/imagens/menu-principal.png)
 
-A captura mostra a versão de desenvolvimento. Na v1.3.0, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
+Na **v1.4.0**, pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
-Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Cada atalho define os filtros iniciais. Para retornar ao menu, clique em **Fechar** ou pressione **Esc**.
+Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Os atalhos de F2 a F6 definem os filtros iniciais dos títulos. Para retornar ao menu, clique em **Fechar** ou pressione **Esc**.
 
-| Atalho | Ação | Títulos exibidos |
+| Atalho | Ação | O que aparece ao abrir |
 |---|---|---|
 | F2 | Gestão de títulos | Todos |
 | F3 | Contas a pagar | Pagamentos |
 | F4 | Contas a receber | Recebimentos |
 | F5 | Baixa de títulos | Pagamentos e recebimentos em aberto |
 | F6 | Preparar boleto | Recebimentos em aberto |
+| F7 | Pedidos de venda | Pedidos de todas as situações, sem filtro de emissão |
 
 F5 e F6 apenas selecionam os títulos disponíveis. Escolha o documento e use o botão correspondente na janela de gestão para executar a operação.
 
@@ -134,7 +135,7 @@ Mantenha o prefixo `[DEMO-PV-001]` na observação. O script usa esse marcador p
 
 ### Rascunho, confirmação e cancelamento
 
-As confirmações usam **Sim** e **Não**, com **Não** selecionado por padrão. Algumas capturas são anteriores à tradução dos botões.
+As confirmações usam **Sim** e **Não**, com **Não** selecionado por padrão.
 
 **Rascunho.** O filtro de emissão localiza o pedido nº 1. Confira as duas unidades de PROD001 a R$ 150,00 cada. Use **Editar** para corrigir o pedido antes de confirmar.
 
@@ -142,15 +143,13 @@ As confirmações usam **Sim** e **Não**, com **Não** selecionado por padrão.
 
 **Confirmação.** Clique em **Confirmar pedido**. O aviso informa que os itens ficarão bloqueados. Escolha **Sim** para prosseguir ou **Não** para manter o rascunho.
 
-![Aviso de bloqueio da edição ao confirmar o pedido](docs/imagens/pedido-confirmacao.png)
+![Confirmação do pedido nº 2 com as opções Sim e Não](docs/imagens/pedido-confirmacao.png)
 
-**Pedido confirmado.** A situação aparece em verde na ficha. Os botões **Editar** e **Confirmar pedido** ficam desabilitados. Os itens e o total de R$ 300,00 permanecem disponíveis para consulta.
+**Pedido confirmado.** No exemplo do pedido nº 1, a situação aparece em verde na ficha. Os botões **Editar** e **Confirmar pedido** ficam desabilitados. Os itens e o total de R$ 300,00 permanecem disponíveis para consulta.
 
 ![Pedido confirmado com duas unidades e edição bloqueada](docs/imagens/pedido-confirmado.png)
 
 **Cancelar pedido.** Confira o número exibido antes de prosseguir. Escolha **Não** para manter o pedido como está ou **Sim** para cancelá-lo definitivamente.
-
-![Aviso de cancelamento definitivo do pedido nº 1](docs/imagens/pedido-cancelamento.png)
 
 **Pedido cancelado.** A ficha mostra **CANCELADO** em vermelho e fica disponível apenas para consulta. O histórico preserva as duas unidades de PROD001 a R$ 150,00 cada, com total de R$ 300,00.
 
@@ -193,8 +192,6 @@ O ACBrBoleto carrega o título em memória pelo **valor original** de R$ 1.500,0
 ### 5. Confirmar ou cancelar a baixa
 
 Clique em **Baixar título** e confira o documento, a pessoa e o total. Escolha **Não** para cancelar ou **Sim** para gravar a data atual, os juros, o valor pago e a situação em uma única transação. Se a atualização falhar, a aplicação desfaz a transação.
-
-![Confirmação da baixa da NF-1001 por R$ 1.524,75](docs/imagens/baixa.png)
 
 ### 6. Consultar um título baixado
 
