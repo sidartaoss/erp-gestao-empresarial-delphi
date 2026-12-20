@@ -6,6 +6,8 @@ Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo fi
 
 ![Menu principal com os atalhos financeiros e a indicação de conexão ao Firebird](docs/imagens/menu-principal.png)
 
+A captura mostra a versão de desenvolvimento. Na v1.3.0, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
+
 Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Cada atalho define os filtros iniciais. Para retornar ao menu, clique em **Fechar** ou pressione **Esc**.
 
 | Atalho | Ação | Títulos exibidos |
@@ -65,7 +67,7 @@ Inclua ACBrCEP e suas dependências no caminho de bibliotecas do Delphi. Para Wi
 ```
 
 
-## Produtos e tributação (v1.3.0 em desenvolvimento)
+## Produtos e tributação (v1.3.0)
 
 O menu **Cadastros** abre quatro opções na mesma janela modal. Use o seletor **Cadastro** para alternar entre elas. Finalize ou cancele a edição antes de trocar de cadastro.
 
@@ -75,6 +77,10 @@ O menu **Cadastros** abre quatro opções na mesma janela modal. Use o seletor *
 4. **Tributação** — selecione o grupo, o regime, a operação e as UFs de origem e destino. Informe CFOP, alíquota de ICMS e o campo habilitado pelo regime (CST ou CSOSN). A data final é inclusiva. Deixe-a vazia para vigência aberta. Encerre a regra anterior antes de criar outra com a mesma combinação.
 
 Use **Buscar** ou Enter para filtrar, **Novo** para incluir e **Editar** ou duplo clique para alterar. Após salvar, a grade seleciona o registro gravado.
+
+![Cadastro de regras tributárias com venda de SP para SP](docs/imagens/regras-tributarias.png)
+
+A captura é anterior à correção da coluna de ICMS. A regra de exemplo representa uma alíquota de **18,00%**. A v1.3.0 usa formato percentual na grade.
 
 A configuração cobre compras, vendas e respectivas devoluções nacionais. O cadastro verifica formatos e consistência interna. A conferência dos códigos com tabelas fiscais oficiais, o cálculo de impostos e a emissão de NF-e ficam fora desta versão.
 
