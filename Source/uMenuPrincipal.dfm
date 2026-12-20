@@ -164,38 +164,21 @@ object frmMenuPrincipal: TfrmMenuPrincipal
         Caption = 'Fornecedores'
         OnClick = AbrirCadastro
       end
-      object lblCadastrosStatus: TLabel
-        Left = 20
-        Top = 208
-        Caption = 'Em planejamento'
-        Font.Name = 'Segoe UI'
-        Font.Style = [fsBold]
-        Font.Height = -13
-        ParentFont = False
-      end
-      object lblCadastros3: TLabel
-        Left = 20
-        Top = 236
-        Width = 160
-        Height = 24
+      object btnCadastro3: TButton
+        Left = 18
+        Top = 198
+        Width = 244
+        Height = 38
         Caption = 'Produtos'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
+        OnClick = AbrirCatalogo
       end
-      object lblCadastros4: TLabel
-        Left = 20
-        Top = 262
-        Width = 160
-        Height = 24
+      object btnCadastro4: TButton
+        Left = 18
+        Top = 244
+        Width = 244
+        Height = 38
         Caption = 'Tributa'#231#227'o'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
+        OnClick = AbrirCatalogo
       end
   end
   object pnlFiscal: TPanel
@@ -309,7 +292,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
     Top = 454
     Width = 160
     Height = 24
-    Caption = 'v1.2.0'
+    Caption = 'v1.3.0-dev'
     ParentFont = False
     Font.Name = 'Segoe UI'
     Font.Height = -14
@@ -372,11 +355,19 @@ object frmMenuPrincipal: TfrmMenuPrincipal
           end
           object miCadastros3: TMenuItem
             Caption = 'Produtos'
-            Enabled = False
+            OnClick = AbrirCatalogo
+          end
+          object miUnidades: TMenuItem
+            Caption = 'Unidades de medida'
+            OnClick = AbrirCatalogo
+          end
+          object miGrupos: TMenuItem
+            Caption = 'Grupos tribut'#225'rios'
+            OnClick = AbrirCatalogo
           end
           object miCadastros4: TMenuItem
             Caption = 'Tributa'#231#227'o'
-            Enabled = False
+            OnClick = AbrirCatalogo
           end
       end
       object miComercial: TMenuItem

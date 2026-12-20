@@ -1,0 +1,34 @@
+-- Dados fictícios para testes. Executar com isql -ch UTF8 -b após a migração 05.
+-- Preserva cadastros existentes e não abre nova vigência sobre uma regra cadastrada.
+SET TERM ^ ;
+EXECUTE BLOCK AS
+  DECLARE VARIABLE U INTEGER;
+  DECLARE VARIABLE G INTEGER;
+BEGIN
+  SELECT ID FROM UNIDADES WHERE SIGLA = 'UN' INTO :U;
+  IF (U IS NULL) THEN
+    INSERT INTO UNIDADES (SIGLA, DESCRICAO) VALUES ('UN', 'Unidade')
+      RETURNING ID INTO :U;
+
+  SELECT ID FROM GRUPOS_TRIBUTARIOS WHERE DESCRICAO = 'Mercadorias para Revenda' INTO :G;
+  IF (G IS NULL) THEN
+    INSERT INTO GRUPOS_TRIBUTARIOS (DESCRICAO) VALUES ('Mercadorias para Revenda')
+      RETURNING ID INTO :G;
+
+  IF (NOT EXISTS (SELECT 1 FROM PRODUTOS
+                  WHERE CODIGO = 'PROD001' OR GTIN = '7894900011517')) THEN
+    INSERT INTO PRODUTOS (CODIGO, DESCRICAO, GTIN, NCM, CEST, ORIGEM,
+                          UNIDADE_ID, GRUPO_ID, PRECO, ATIVO)
+    VALUES ('PROD001', 'Produto de Demonstração', '7894900011517', '84713012',
+            NULL, 0, :U, :G, 150.00, 1);
+
+  IF (NOT EXISTS (SELECT 1 FROM REGRAS_TRIBUTARIAS
+                  WHERE GRUPO_ID = :G AND REGIME = 'NORMAL' AND OPERACAO = 'VENDA'
+                    AND UF_ORIGEM = 'SP' AND UF_DESTINO = 'SP'
+                    AND (FIM IS NULL OR FIM >= DATE '2026-01-01'))) THEN
+    INSERT INTO REGRAS_TRIBUTARIAS (GRUPO_ID, REGIME, OPERACAO, UF_ORIGEM, UF_DESTINO,
+                                    INICIO, FIM, CFOP, CST, CSOSN, ALIQUOTA)
+    VALUES (:G, 'NORMAL', 'VENDA', 'SP', 'SP', DATE '2026-01-01', NULL, '5102', '00', NULL, 18.00);
+END^
+SET TERM ; ^
+COMMIT;

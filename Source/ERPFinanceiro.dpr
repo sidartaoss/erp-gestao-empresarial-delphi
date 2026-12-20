@@ -7,6 +7,7 @@ uses
   uDocumentos in 'uDocumentos.pas',
   uEnderecos in 'uEnderecos.pas',
   uEndereco in 'uEndereco.pas' {frmEndereco},
+  uCatalogo in 'uCatalogo.pas' {frmCatalogo},
   uCadastro in 'uCadastro.pas' {frmCadastro},
   uMenuPrincipal in 'uMenuPrincipal.pas' {frmMenuPrincipal},
   uFrmPrincipal in 'uFrmPrincipal.pas' {frmGestaoTitulos},
