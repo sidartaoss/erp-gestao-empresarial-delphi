@@ -1,10 +1,10 @@
 # ERP Gestão Empresarial em Delphi
 
-Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0-dev inclui o módulo de NF-e em homologação.
+Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
 
 ## Menu principal
 
-![Menu principal da v2.0.0-dev com Pedidos de venda (F7) e Gerenciar NF-e (F8)](docs/imagens/menu-principal.png)
+![Menu principal com Pedidos de venda (F7) e Gerenciar NF-e (F8)](docs/imagens/menu-principal.png)
 
 Pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para acessar o módulo fiscal, pressione **F8** ou clique em **Gerenciar NF-e** no painel **Fiscal**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
@@ -114,7 +114,7 @@ O script reutiliza a unidade e o grupo. Se já houver produto com o mesmo códig
 
 Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
 
-## NF-e em homologação (v2.0.0-dev)
+## NF-e em homologação (v2.0.0)
 
 Abra **Fiscal → Gerenciar NF-e** ou pressione **F8**. A janela é modal e usa ACBrNFe, modelo 55, leiaute 4.00. O ambiente está fixado em homologação.
 
