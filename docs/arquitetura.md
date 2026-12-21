@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.3.0-dev
+# Arquitetura do ERP · v2.3.0
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
