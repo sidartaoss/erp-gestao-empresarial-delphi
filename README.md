@@ -4,7 +4,7 @@
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
 
-**v2.2.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
+**v2.2.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
 
 ## Menu principal
 
@@ -372,7 +372,7 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-Na v2.2.0-dev, **os 70 testes passaram** na execução local do DUnitX em Windows 32 bits. A suíte inclui 25 novos testes dos modelos e 7 dos filtros de consultas. O console registrou zero falhas, erros, casos ignorados ou vazamentos. O selo é estático e reflete essa execução.
+Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32 bits. A suíte inclui 25 novos testes dos modelos e 7 dos filtros de consultas. O console registrou zero falhas, erros, casos ignorados ou vazamentos. O selo é estático e reflete essa execução.
 
 ![DUnitX no Windows 32 bits com 70 testes encontrados e 70 aprovados](docs/imagens/testes-dunitx-70.png)
 
