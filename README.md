@@ -1,10 +1,10 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 134 testes aprovados](https://img.shields.io/badge/DUnitX-134%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 152 testes aprovados](https://img.shields.io/badge/DUnitX-152%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
 
-**v2.4.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
+**v2.5.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
 
 ## Menu principal
 
@@ -372,7 +372,26 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-Na execução local da v2.4.0, o DUnitX registrou **134 testes aprovados de 134**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 novos casos verificam como os serviços interagem com repositórios simulados. O selo é estático e reflete essa execução.
+**152 de 152 testes aprovados** nas duas execuções locais. O selo é estático e registra a soma dos resultados.
+
+| Suíte | Plataforma | Aprovados | Falhas | Erros |
+| --- | --- | ---: | ---: | ---: |
+| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 134/134 | 0 | 0 |
+| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 18/18 | 0 | 0 |
+
+### Integração com Firebird e DUnitX
+
+A v2.5.0-dev adiciona um [projeto Win64 separado](Tests/ERPIntegracaoFirebird.dproj) com 18 testes de integração. Os 134 testes unitários da suíte Win32 continuam independentes.
+
+Cada caso acessa uma cópia descartável do banco de demonstração pelo Firebird 3 embarcado. Duas conexões FireDAC permitem verificar a visibilidade de um commit, o efeito de um rollback e conflitos de versão. A suíte também verifica cadastros, pedidos, baixa financeira e histórico fiscal local.
+
+Siga o [roteiro de preparação e execução](Tests/Integracao.md). O console apresenta o resultado e o DUnitX gera um relatório XML no formato NUnit.
+
+![DUnitX com duas conexões Firebird verificadas e 18 testes de integração aprovados](docs/imagens/testes-integracao-firebird-18.png)
+
+### Testes unitários
+
+Na execução local da suíte Win32, o DUnitX registrou **134 testes aprovados de 134**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
 
 ![DUnitX com 134 testes encontrados e 134 aprovados](docs/imagens/testes-dunitx-134.png)
 
@@ -403,7 +422,7 @@ Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32
 
 </details>
 
-### Cobertura funcional
+### Cobertura funcional dos testes unitários
 
 | Unidade de teste | Casos | Comportamento verificado |
 | --- | ---: | --- |
