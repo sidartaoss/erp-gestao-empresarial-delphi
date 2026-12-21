@@ -79,7 +79,7 @@ var
 
 implementation
 
-uses uDMConexao, uFrmPrincipal, uCadastro, uCatalogo, uPedidos, uFiscal;
+uses uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal;
 
 {$R *.dfm}
 

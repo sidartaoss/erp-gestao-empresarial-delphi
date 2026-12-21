@@ -11,7 +11,7 @@ implementation
 
 uses System.SysUtils, System.Math, Data.DB, FireDAC.Comp.Client, FireDAC.Stan.Param,
   ACBrNFeNotasFiscais, ACBrNFe.Classes, ACBrDFeUtil, ACBrDFe.Conversao,
-  ACBrNFe.Conversao, pcnConversao, pcnConversaoNFe, uDMConexao, uDocumentos;
+  ACBrNFe.Conversao, pcnConversao, pcnConversaoNFe, uDMConexao, uDocumentos, uRegrasComerciais;
 
 procedure MontarNota(Componente: TACBrNFe; Empresa, Cliente, Pedido, Serie,
   Numero: Integer; const UF: string; Total: Currency);
@@ -43,9 +43,7 @@ var
     for NomeCampo in TArray<string>.Create('CEP','LOGRADOURO','NUMERO','BAIRRO','NOME','COD_IBGE') do
       if Campo(NomeCampo)='' then
         raise Exception.CreateFmt('Preencha %s no endereço da pessoa %d.',[NomeCampo,ID]);
-    if (Length(Campo('CEP'))<>8) or not SoDigitos(Campo('CEP')) or
-       (Length(Campo('COD_IBGE'))<>7) or not SoDigitos(Campo('COD_IBGE')) or
-       (Copy(Campo('COD_IBGE'),1,2)<>IntToStr(UFtoCUF(UF))) then
+    if not LocalidadeValida(Campo('CEP'), Campo('COD_IBGE'), IntToStr(UFtoCUF(UF))) then
       raise Exception.CreateFmt('Confira CEP e código IBGE da pessoa %d.',[ID]);
     if Campo('UF')<>UF then
       raise Exception.Create('A UF configurada, do emitente e do cliente devem coincidir.');
@@ -119,7 +117,7 @@ begin
       finNFe := fnNormal;
       indFinal := cfConsumidorFinal;
       indPres := pcPresencial;
-      verProc := 'ERP 2.0.0';
+      verProc := 'ERP 2.1.0';
     end;
     Pessoa(Empresa,'E');
     Pessoa(Cliente,'C');
@@ -139,8 +137,7 @@ begin
     Seq := 0;
     while not Q.Eof do
     begin
-      if (Campo('ATIVO')<>'1') or (Campo('CST')<>'00') or
-         (Campo('CFOP')<>'5102') or (Campo('ORIGEM')<>'0') then
+      if not ItemCompativelNFe(Campo('ATIVO'), Campo('CST'), Campo('CFOP'), Campo('ORIGEM')) then
         raise Exception.Create('Confira produto ativo, nacional e regra vigente NORMAL 5102/CST 00 para '+Campo('CODIGO'));
       Inc(Seq);
       Valor := Q.FieldByName('TOTAL_ITEM').AsCurrency;
@@ -180,7 +177,7 @@ begin
       end;
       Q.Next;
     end;
-    if (Soma<=0) or (Soma<>Total) then raise Exception.Create('Confira itens e valor do pedido.');
+    if not TotalPedidoConfere(Soma, Total) then raise Exception.Create('Confira itens e valor do pedido.');
     with Nota.NFe.Total.ICMSTot do
     begin
       vBC := Soma;

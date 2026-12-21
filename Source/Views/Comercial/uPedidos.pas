@@ -3,17 +3,10 @@
 interface
 
 uses
-  System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
+  uItemVenda, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
   Vcl.ComCtrls, Vcl.Graphics, FireDAC.Comp.Client;
 
 type
-  TItemVenda = record
-    ProdutoID: Integer;
-    Descricao, Sigla: string;
-    Quantidade, Unitario: Currency;
-    function Subtotal: Currency;
-  end;
-
   TfrmPedidos = class(TForm)
     lblBusca: TLabel;
     Busca: TEdit;
@@ -99,19 +92,6 @@ uses
   uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
-
-function TItemVenda.Subtotal: Currency;
-var
-  Milesimos, Centavos: Int64;
-begin
-  // Arredonda cada linha positiva como ROUND(...,2) do Firebird.
-  Milesimos := Round(Extended(Quantidade) * 1000);
-  Centavos := Round(Extended(Unitario) * 100);
-  if Centavos=0 then Exit(0);
-  if Milesimos > 999999999999999499 div Centavos then
-    raise ERangeError.Create('O subtotal ultrapassa o limite do pedido.');
-  Result := ((Milesimos * Centavos + 500) div 1000) / 100;
-end;
 
 function TfrmPedidos.Consulta: TFDQuery;
 begin

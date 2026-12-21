@@ -53,7 +53,7 @@ type
 
 implementation
 
-uses System.IniFiles, System.IOUtils,
+uses uConfiguracao, System.IOUtils,
   Vcl.Dialogs, ACBrNFe, ACBrNFeNotasFiscais, ACBrNFeDANFeFPDF,
   ACBrDFeSSL, ACBrDFe.Conversao, ACBrNFe.Conversao, pcnConversao,
   pcnConversaoNFe, uDMConexao, uConfirmacao, uGerarNFe, uPreviaXML, uTesteFiscal;
@@ -199,22 +199,17 @@ end;
 
 procedure TfrmFiscal.Conferir;
 var
-  Ini: TMemIniFile;
+  FiscalConfig: TConfigFiscal;
   Q: TFDQuery;
   N: TACBrNFe;
   Serial, UFConfig, Caminho: string;
   Pronto: Boolean;
 begin
-  Ini := TMemIniFile.Create(ExpandFileName(ExtractFilePath(ParamStr(0))+
-    '..\..\..\config.ini'),TEncoding.UTF8);
-  try
-    Serial := Trim(Ini.ReadString('Fiscal','NumeroSerie',''));
-    UFConfig := UpperCase(Trim(Ini.ReadString('Fiscal','UF','')));
-    Caminho := Ini.ReadString('Fiscal','Schemas','C:\ACBr\Exemplos\ACBrDFe\Schemas\NFe');
-    if FEstado='' then FSerie := Ini.ReadInteger('Fiscal','Serie',1);
-  finally
-    Ini.Free;
-  end;
+  FiscalConfig := LerFiscal;
+  Serial := FiscalConfig.NumeroSerie;
+  UFConfig := FiscalConfig.UF;
+  Caminho := FiscalConfig.Schemas;
+  if FEstado='' then FSerie := FiscalConfig.Serie;
   Cert.Font.Color := clMaroon;
   Pronto := False;
   if Serial='' then Cert.Caption := 'Certificado não configurado   |   Prévia local sem assinatura'
@@ -339,7 +334,7 @@ procedure TfrmFiscal.Operar(Sender: TObject);
 var
   N: TACBrNFe;
   PDF: TACBrNFeDANFeFPDF;
-  Ini: TMemIniFile;
+  FiscalConfig: TConfigFiscal;
   Pasta, UF, Serial, Schemas, Justificativa, Texto, Retorno, Novo, Prot, XML: string;
   Q: TFDQuery;
   Codigo, Inicio: Integer;
@@ -367,13 +362,8 @@ begin
       XML := N.NotasFiscais.Items[0].GerarXML;
       if Trim(XML)='' then raise Exception.Create('Não foi possível gerar a prévia.');
       Screen.Cursor := crDefault;
-      Ini := TMemIniFile.Create(ExpandFileName(ExtractFilePath(ParamStr(0))+
-        '..\..\..\config.ini'),TEncoding.UTF8);
-      try
-        Schemas := Ini.ReadString('Fiscal','Schemas','C:\ACBr\Exemplos\ACBrDFe\Schemas\NFe');
-      finally
-        Ini.Free;
-      end;
+      FiscalConfig := LerFiscal;
+      Schemas := FiscalConfig.Schemas;
       AbrirPreviaXML(XML,Schemas,FPedido,FEmitente);
     finally
       N.Free;
@@ -391,17 +381,12 @@ begin
     ShowMessage('XML salvo em '+Pasta+FChave+'.xml');
     Exit;
   end;
-  Ini := TMemIniFile.Create(ExpandFileName(ExtractFilePath(ParamStr(0))+
-    '..\..\..\config.ini'),TEncoding.UTF8);
-  try
-    UF := UpperCase(Trim(Ini.ReadString('Fiscal','UF','')));
-    Serial := Trim(Ini.ReadString('Fiscal','NumeroSerie',''));
-    Schemas := Ini.ReadString('Fiscal','Schemas','C:\ACBr\Exemplos\ACBrDFe\Schemas\NFe');
-    Inicio := Ini.ReadInteger('Fiscal','NumeroInicial',1);
-    if FEstado='' then FSerie := Ini.ReadInteger('Fiscal','Serie',1);
-  finally
-    Ini.Free;
-  end;
+  FiscalConfig := LerFiscal;
+  UF := FiscalConfig.UF;
+  Serial := FiscalConfig.NumeroSerie;
+  Schemas := FiscalConfig.Schemas;
+  Inicio := FiscalConfig.NumeroInicial;
+  if FEstado='' then FSerie := FiscalConfig.Serie;
   if (Length(UF)<>2) or (UFtoCUF(UF)<=0) or ((Serial='') and (Sender<>Danfe)) then
     raise Exception.Create('Configure UF e NumeroSerie do certificado Windows na seção [Fiscal] do config.ini.');
   if not FileExists(IncludeTrailingPathDelimiter(Schemas)+'leiauteNFe_v4.00.xsd') then

@@ -1,6 +1,10 @@
 # ERP Gestão Empresarial em Delphi
 
+[![DUnitX – 38 testes aprovados](https://img.shields.io/badge/DUnitX-38%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
+
+**v2.1.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
 
 ## Menu principal
 
@@ -37,7 +41,7 @@ O mesmo documento pode ser cliente e fornecedor. O banco impede duplicidade na m
 
 Ao salvar, o sistema destaca o campo incorreto e mantém os dados e endereços em edição. A validação local dos dígitos não confirma a situação cadastral na Receita Federal.
 
-Para bases antigas com dados de demonstração, execute [04_DOCUMENTOS_DEMO.sql](Data/04_DOCUMENTOS_DEMO.sql) após o script 02. A correção é opcional para novas instalações e preserva documentos já corrigidos.
+Para bases antigas com dados de demonstração, execute [04_DOCUMENTOS_DEMO.sql](Data/Seeds/04_DOCUMENTOS_DEMO.sql) após o script 02. A correção é opcional para novas instalações e preserva documentos já corrigidos.
 
 ### Endereços e consulta de CEP
 
@@ -54,20 +58,20 @@ A tabela `ENDERECOS` referencia `PESSOAS` e `MUNICIPIOS`. Cada município refere
 
 Com o ERP fechado e sem outras sessões usando as tabelas, faça um backup. Execute somente os passos pendentes, na ordem abaixo.
 
-- Banco da v1.1.0 — aplique [02_CADASTROS.sql](Data/02_CADASTROS.sql) e depois [03_ENDERECOS.sql](Data/03_ENDERECOS.sql).
+- Banco da v1.1.0 — aplique [02_CADASTROS.sql](Data/Migrations/02_CADASTROS.sql) e depois [03_ENDERECOS.sql](Data/Migrations/03_ENDERECOS.sql).
 - Banco com a tabela `PESSOAS` já ampliada pelo script 02 — aplique o script 03.
-- Após a migração 03 (inclusive em bases v1.2.0), execute uma única vez [05_PRODUTOS_TRIBUTACAO.sql](Data/05_PRODUTOS_TRIBUTACAO.sql). O script 04 é opcional e corrige apenas documentos de demonstração.
+- Após a migração 03 (inclusive em bases v1.2.0), execute uma única vez [05_PRODUTOS_TRIBUTACAO.sql](Data/Migrations/05_PRODUTOS_TRIBUTACAO.sql). O script 04 é opcional e corrige apenas documentos de demonstração.
 
-- Para pedidos de venda, aplique [07_PEDIDOS_VENDA.sql](Data/07_PEDIDOS_VENDA.sql) e depois [08_SITUACAO_PEDIDOS.sql](Data/08_SITUACAO_PEDIDOS.sql) uma única vez. Se o script 07 já foi aplicado, execute somente o 08. Os pedidos existentes começam como rascunhos.
+- Para pedidos de venda, aplique [07_PEDIDOS_VENDA.sql](Data/Migrations/07_PEDIDOS_VENDA.sql) e depois [08_SITUACAO_PEDIDOS.sql](Data/Migrations/08_SITUACAO_PEDIDOS.sql) uma única vez. Se o script 07 já foi aplicado, execute somente o 08. Os pedidos existentes começam como rascunhos.
 
 Use o isql do Firebird com `-ch UTF8 -b -n`. O script 03 cria as tabelas, confirma o esquema e depois transfere os endereços preenchidos como principais antes de remover as colunas antigas. Se ocorrer erro, interrompa a atualização e restaure o backup antes de repetir a migração. O executável anterior exige o esquema antigo.
 
 ### Dependências da consulta de CEP
 
-Inclua ACBrCEP e suas dependências no caminho de bibliotecas do Delphi. Para Win32, execute [PrepararOpenSSL.ps1](Source/PrepararOpenSSL.ps1) no PowerShell a partir da raiz do projeto. O script copia as bibliotecas de 32 bits fornecidas pelo ACBr para a pasta do executável. Ajuste `-Origem` para o caminho local e use `-Configuracao Release` para a versão de distribuição.
+Inclua ACBrCEP e suas dependências no caminho de bibliotecas do Delphi. Para Win32, execute [PrepararOpenSSL.ps1](Scripts/PrepararOpenSSL.ps1) no PowerShell a partir da raiz do projeto. O script copia as bibliotecas de 32 bits fornecidas pelo ACBr para a pasta do executável. Ajuste `-Origem` para o caminho local e use `-Configuracao Release` para a versão de distribuição.
 
 ```powershell
-.\Source\PrepararOpenSSL.ps1 -Origem 'C:\ACBr\DLLs\OpenSSL\3.1.3\x86'
+.\Scripts\PrepararOpenSSL.ps1 -Origem 'C:\ACBr\DLLs\OpenSSL\3.1.3\x86'
 ```
 
 
@@ -108,11 +112,11 @@ WHERE PRODUTO_ID = :PRODUTO AND REGIME = :REGIME AND OPERACAO = :OPERACAO
 
 ### Dados de demonstração de produtos e tributação
 
-Após o script 05, execute [06_PRODUTOS_TRIBUTACAO_DEMO.sql](Data/06_PRODUTOS_TRIBUTACAO_DEMO.sql) com `isql -ch UTF8 -b` apenas em bases de demonstração. Em **Cadastros → Produtos**, busque **PROD001** (Produto de Demonstração, UN, R$ 150,00). Em **Cadastros → Tributação**, busque **Mercadorias para Revenda** para conferir a venda SP → SP no regime normal, com início em 01/01/2026, CFOP 5102, CST 00 e ICMS de 18,00%. Os valores são ilustrativos.
+Após o script 05, execute [06_PRODUTOS_TRIBUTACAO_DEMO.sql](Data/Seeds/06_PRODUTOS_TRIBUTACAO_DEMO.sql) com `isql -ch UTF8 -b` apenas em bases de demonstração. Em **Cadastros → Produtos**, busque **PROD001** (Produto de Demonstração, UN, R$ 150,00). Em **Cadastros → Tributação**, busque **Mercadorias para Revenda** para conferir a venda SP → SP no regime normal, com início em 01/01/2026, CFOP 5102, CST 00 e ICMS de 18,00%. Os valores são ilustrativos.
 
 O script reutiliza a unidade e o grupo. Se já houver produto com o mesmo código ou GTIN, preserva o cadastro existente. Se houver regra para a mesma combinação com vigência sobreposta, mantém a regra existente.
 
-Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
+Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Tests/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
 
 ## NF-e em homologação (v2.0.0)
 
@@ -185,9 +189,9 @@ Selecione a linha **DANFE de demonstração**. Se o arquivo original estiver dis
 
 ### Preparação
 
-1. Faça backup do Firebird. Após o script 08, execute [10_MODULO_FISCAL.sql](Data/10_MODULO_FISCAL.sql) uma vez com `isql -b -n -ch UTF8`. O script 09 é opcional para demonstração.
+1. Faça backup do Firebird. Após o script 08, execute [10_MODULO_FISCAL.sql](Data/Migrations/10_MODULO_FISCAL.sql) uma vez com `isql -b -n -ch UTF8`. O script 09 é opcional para demonstração.
 2. Instale ACBrNFe e ACBrNFeDANFeFPDF com as dependências Win32, biblioteca de assinatura e schemas atualizados. Configure no Windows o certificado do emitente com chave privada e confira o acesso à homologação da UF.
-3. Acrescente a seção abaixo ao `config.ini` local, preservando a seção Firebird. Ajuste UF, série e primeiro número disponível e preencha o número de série do certificado Windows. Mantenha o arquivo fora do controle de versão.
+3. Inclua ou atualize a seção abaixo ao `config.ini` local, preservando a seção Firebird. Ajuste UF, série e primeiro número disponível e preencha o número de série do certificado Windows. Mantenha o arquivo fora do controle de versão.
 
 ```ini
 [Fiscal]
@@ -202,18 +206,18 @@ Schemas=C:\ACBr\Exemplos\ACBrDFe\Schemas\NFe
 
 ### Bibliotecas XML do ACBr (Win32)
 
-Antes de abrir o ERP, execute na raiz do projeto os comandos para a configuração desejada. O [script PrepararLibXml2](Source/PrepararLibXml2.ps1) copia as DLLs x86 de `C:\ACBr\DLLs\LibXml2\x86` para a pasta do executável. Use `-Origem` para indicar outra instalação. O script preserva bibliotecas diferentes e avisa em caso de conflito.
+Antes de abrir o ERP, execute na raiz do projeto os comandos para a configuração desejada. O [script PrepararLibXml2](Scripts/PrepararLibXml2.ps1) copia as DLLs x86 de `C:\ACBr\DLLs\LibXml2\x86` para a pasta do executável. Use `-Origem` para indicar outra instalação. O script preserva bibliotecas diferentes e avisa em caso de conflito.
 
 ```powershell
-.\Source\PrepararLibXml2.ps1 -Configuracao Debug
-.\Source\PrepararLibXml2.ps1 -Configuracao Release
+.\Scripts\PrepararLibXml2.ps1 -Configuracao Debug
+.\Scripts\PrepararLibXml2.ps1 -Configuracao Release
 ```
 
 Se aparecer “XmlNode não pode ser nulo”, encerre o ERP, confira as bibliotecas na pasta da configuração ativa e inicie um novo processo. A prévia também depende da LibXml2.
 
 ### Prévia local sem certificado
 
-Em uma base de demonstração com os scripts 06, 08 e 10, aplique [11_NFE_DEMO.sql](Data/11_NFE_DEMO.sql) com `isql -ch UTF8 -b -n`. O marcador `[DEMO-NFE-001]` evita duplicar o pedido ao repetir o script.
+Em uma base de demonstração com os scripts 06, 08 e 10, aplique [11_NFE_DEMO.sql](Data/Seeds/11_NFE_DEMO.sql) com `isql -ch UTF8 -b -n`. O marcador `[DEMO-NFE-001]` evita duplicar o pedido ao repetir o script.
 
 1. Abra **Fiscal → Gerenciar NF-e (F8)** e selecione **EMITENTE DEMO NF-E LTDA**.
 2. Escolha na grade o pedido de **CLIENTE DEMO NF-E** com duas unidades de PROD001, total de R$ 300,00.
@@ -228,7 +232,7 @@ A demonstração usa dados fictícios de São Paulo e bloqueia assinatura e envi
 
 ### DANFE, simulações e histórico local
 
-Depois do script 10, execute [12_VALIDACOES_FISCAIS.sql](Data/12_VALIDACOES_FISCAIS.sql) uma única vez com `isql -ch UTF8 -b -n`. Para incluir o exemplo opcional, use o script 11. As ações abaixo funcionam sem certificado e sem comunicação com a SEFAZ.
+Depois do script 10, execute [12_VALIDACOES_FISCAIS.sql](Data/Migrations/12_VALIDACOES_FISCAIS.sql) uma única vez com `isql -ch UTF8 -b -n`. Para incluir o exemplo opcional, use o script 11. As ações abaixo funcionam sem certificado e sem comunicação com a SEFAZ.
 
 1. Pressione **F8**, escolha a empresa e o pedido confirmado de demonstração e abra **Prévia XML**.
 2. Clique em **Validar estrutura XSD**. O histórico registra sucesso, erro de estrutura ou impossibilidade de concluir a validação.
@@ -274,7 +278,7 @@ A confirmação é comercial. Não há geração automática de título financei
 
 ### Pedido de demonstração
 
-Em uma base de demonstração, após os scripts 06, 07 e 08, execute [09_PEDIDO_VENDA_DEMO.sql](Data/09_PEDIDO_VENDA_DEMO.sql) com `isql -ch UTF8 -b`. O script cria um rascunho com a data de execução para CLIENTE EXEMPLO LTDA, com duas unidades de PROD001 a R$ 150,00 cada. O Firebird gera o número. Para localizar o pedido, use **Limpar** e filtre por **Rascunho**.
+Em uma base de demonstração, após os scripts 06, 07 e 08, execute [09_PEDIDO_VENDA_DEMO.sql](Data/Seeds/09_PEDIDO_VENDA_DEMO.sql) com `isql -ch UTF8 -b`. O script cria um rascunho com a data de execução para CLIENTE EXEMPLO LTDA, com duas unidades de PROD001 a R$ 150,00 cada. O Firebird gera o número. Para localizar o pedido, use **Limpar** e filtre por **Rascunho**.
 
 Mantenha o prefixo `[DEMO-PV-001]` na observação. O script usa esse marcador para preservar o pedido em reexecuções, inclusive após confirmação ou cancelamento.
 
@@ -302,7 +306,7 @@ As confirmações usam **Sim** e **Não**, com **Não** selecionado por padrão.
 
 **Teste manual** — adicione duas unidades de PROD001 a R$ 150,00 e uma segunda linha de 1,5 unidade a R$ 9,99. Confira R$ 314,99, salve e pesquise pelo número. Confirme o pedido, confira o bloqueio de edição e teste o cancelamento apenas em uma base de demonstração.
 
-Para testes de banco, use uma cópia com cliente ativo e PROD001 ativo. Execute [Teste_Pedidos_Venda.sql](Data/Teste_Pedidos_Venda.sql) e [Teste_Situacao_Pedidos.sql](Data/Teste_Situacao_Pedidos.sql). Os resultados esperados são duas linhas de itens somando 314,99 no primeiro teste e nove cenários no segundo. Ambos executam rollback, mas a sequência de IDs pode avançar.
+Para testes de banco, use uma cópia com cliente ativo e PROD001 ativo. Execute [Teste_Pedidos_Venda.sql](Data/Tests/Teste_Pedidos_Venda.sql) e [Teste_Situacao_Pedidos.sql](Data/Tests/Teste_Situacao_Pedidos.sql). Os resultados esperados são duas linhas de itens somando 314,99 no primeiro teste e nove cenários no segundo. Ambos executam rollback, mas a sequência de IDs pode avançar.
 
 ## Gestão de contas a pagar e a receber
 
@@ -347,8 +351,8 @@ Na linha com situação **Baixado**, o rodapé mostra o **Valor pago** registrad
 ## Como executar no Windows
 
 1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto, ACBrValidador, ACBrCEP, ACBrNFe e ACBrNFeDANFeFPDF no Delphi.
-2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03, 05, 07, 08, 10 e 12 conforme a seção de atualização do Firebird.
-3. Crie `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
+2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/Migrations/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03, 05, 07, 08, 10 e 12 conforme a seção de atualização do Firebird.
+3. Copie [config.ini.example](config.ini.example) para `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
 
    ```ini
    [Firebird]
@@ -365,3 +369,37 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 |---|---|---:|---:|---:|
 | NF-1001 | Receber, 5 dias de atraso | R$ 1.500,00 | R$ 24,75 | R$ 1.524,75 |
 | FAT-502 | Pagar, a vencer | R$ 850,50 | R$ 0,00 | R$ 850,50 |
+
+## Testes automatizados com DUnitX
+
+O selo registra a execução local no Delphi 13 para Windows 32 bits. Os **38 testes passaram** sem erros, falhas ou casos ignorados. O selo é estático e deve ser atualizado quando a suíte mudar.
+
+![Console do DUnitX com 38 testes encontrados e 38 aprovados](docs/imagens/testes-dunitx.png)
+
+### Cobertura funcional
+
+| Unidade de teste | Casos | Comportamento verificado |
+| --- | ---: | --- |
+| [Documentos](Tests/TestDocumentos.pas) | 9 | Normalização de máscaras, CPF, CNPJ numérico e alfanumérico, dígitos inválidos e restrição de CPF para empresas |
+| [Endereços](Tests/TestEnderecos.pas) | 3 | Descrições com campos opcionais e remoção de um endereço preservando o outro |
+| [Produtos](Tests/TestProdutos.pas) | 5 | Comprimentos aceitos para GTIN, rejeição de letras em campos numéricos e preservação do zero inicial |
+| [Tributação](Tests/TestTributacao.pas) | 7 | Vigência no mesmo dia, posterior ou invertida e compatibilidade de CFOP, CST e origem com o perfil de demonstração |
+| [Pedidos](Tests/TestPedidos.pas) | 6 | Subtotal, quantidade fracionada, arredondamento de meio centavo, preço zero e limite de valor |
+| [Fiscal](Tests/TestFiscal.pas) | 8 | Formato de CEP e IBGE, correspondência da UF, produto inativo e conferência do total até o centavo |
+
+A taxa de aprovação mede os casos executados. A cobertura de linhas de código não foi medida.
+
+### Como executar
+
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira 38 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+
+A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
+
+Após compilar, execute na raiz do projeto pelo PowerShell para obter o código de saída sem pausa.
+
+~~~powershell
+.\Tests\Win32\Base\ERPFinanceiroTests.exe -nopause
+$LASTEXITCODE
+~~~
+
+O código 0 indica sucesso, 1 indica falha na suíte e 2 indica exceção no executor. Confira também a contagem no console. A suíte não conecta ao Firebird, não transmite à SEFAZ e não testa a interface, a geração do XML nem a assinatura. Os [testes SQL](Data/Tests) continuam separados e exigem uma cópia do banco.

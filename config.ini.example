@@ -1,0 +1,13 @@
+; Copie para config.ini na raiz. Nunca publique credenciais.
+[Firebird]
+; Database=C:\Projetos\ERP_Financeiro\Data\ERP_FINANCEIRO.FDB
+; User_Name e Password podem ser omitidos se ERP_FB_USER e ERP_FB_PASSWORD estiverem definidos.
+; User_Name=
+; Password=
+
+[Fiscal]
+UF=SP
+Serie=1
+NumeroInicial=1
+NumeroSerie=
+Schemas=C:\ACBr\Exemplos\ACBrDFe\Schemas\NFe
