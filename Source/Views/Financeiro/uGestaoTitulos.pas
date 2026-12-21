@@ -45,7 +45,6 @@ type
     procedure btnValidarBoletoClick(Sender: TObject);
   private
     FFormato: TFormatSettings;
-    FSqlBase: string;
     procedure ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
     function Juros: Currency;
     function Moeda(Valor: Currency): string;
@@ -60,7 +59,7 @@ implementation
 
 {$R *.dfm}
 
-uses uConfirmacao, uDMConexao, uDocumentos;
+uses uTitulo, uFinanceiroRepository, uConfirmacao, uDMConexao, uDocumentos;
 
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
 begin
@@ -71,7 +70,6 @@ begin
   dtFim.Date := Date;
   dtInicio.Checked := False;
   dtFim.Checked := False;
-  FSqlBase := qryLancamentos.SQL.Text;
 end;
 
 procedure TfrmGestaoTitulos.FormShow(Sender: TObject);
@@ -81,36 +79,16 @@ begin
 end;
 
 procedure TfrmGestaoTitulos.btnBuscarClick(Sender: TObject);
-const
-  Situacoes: array[0..6] of string = (
-    '', 'L.STATUS = ''ABERTO''',
-    'L.STATUS = ''ABERTO'' AND L.DATA_VENCIMENTO < :HOJE',
-    'L.STATUS = ''ABERTO'' AND L.DATA_VENCIMENTO = :HOJE',
-    'L.STATUS = ''ABERTO'' AND L.DATA_VENCIMENTO > :HOJE',
-    'L.STATUS = ''BAIXADO''', 'L.STATUS = ''CANCELADO''');
-var
-  Consulta: string;
 begin
   if dtInicio.Checked and dtFim.Checked and (Trunc(dtInicio.Date) > Trunc(dtFim.Date)) then
   begin
     ShowMessage('O vencimento inicial deve ser anterior ou igual ao final.');
     Exit;
   end;
-  Consulta := FSqlBase + ' WHERE 1=1';
-  if cbOperacao.ItemIndex = 1 then Consulta := Consulta + ' AND L.TIPO = ''P''';
-  if cbOperacao.ItemIndex = 2 then Consulta := Consulta + ' AND L.TIPO = ''R''';
-  if cbSituacao.ItemIndex > 0 then
-    Consulta := Consulta + ' AND ' + Situacoes[cbSituacao.ItemIndex];
-  if dtInicio.Checked then Consulta := Consulta + ' AND L.DATA_VENCIMENTO >= :INICIO';
-  if dtFim.Checked then Consulta := Consulta + ' AND L.DATA_VENCIMENTO <= :FIM';
+  ConsultarTitulos(qryLancamentos, cbOperacao.ItemIndex, cbSituacao.ItemIndex,
+    dtInicio.Checked, dtFim.Checked, dtInicio.Date, dtFim.Date);
   with qryLancamentos do
   begin
-    Close;
-    SQL.Text := Consulta + ' ORDER BY L.DATA_VENCIMENTO, L.ID';
-    if cbSituacao.ItemIndex in [2..4] then ParamByName('HOJE').AsDate := Date;
-    if dtInicio.Checked then ParamByName('INICIO').AsDate := Trunc(dtInicio.Date);
-    if dtFim.Checked then ParamByName('FIM').AsDate := Trunc(dtFim.Date);
-    Open;
     FieldByName('TIPO').OnGetText := ExibirCampo;
     FieldByName('STATUS').OnGetText := ExibirCampo;
     FieldByName('DATA_VENCIMENTO').OnGetText := ExibirCampo;
@@ -165,13 +143,9 @@ begin
 end;
 
 function TfrmGestaoTitulos.Juros: Currency;
-var
-  Dias: Integer;
 begin
-  Result := 0;
-  Dias := Trunc(Date - qryLancamentos.FieldByName('DATA_VENCIMENTO').AsDateTime);
-  if Dias > 0 then
-    Result := Round(qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency * 0.33 * Dias) / 100;
+  Result := TTitulo.Juros(qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency,
+    qryLancamentos.FieldByName('DATA_VENCIMENTO').AsDateTime, Date);
 end;
 
 procedure TfrmGestaoTitulos.dsLancamentosDataChange(Sender: TObject; Field: TField);
@@ -206,7 +180,6 @@ end;
 procedure TfrmGestaoTitulos.btnBaixarClick(Sender: TObject);
 var
   ValorJuros, ValorTotal: Currency;
-  qryExec: TFDQuery;
 begin
   if not btnBaixar.Enabled then Exit;
   ValorJuros := Juros;
@@ -215,38 +188,15 @@ begin
     [qryLancamentos.FieldByName('NUMERO_DOCUMENTO').AsString,
      qryLancamentos.FieldByName('PESSOA').AsString, Moeda(ValorTotal)])) then Exit;
 
-  qryExec := TFDQuery.Create(nil);
   try
-    qryExec.Connection := DataModule2.FDConnection1;
-    DataModule2.FDConnection1.StartTransaction;
-    try
-      qryExec.SQL.Text :=
-        'UPDATE LANCAMENTOS_FINANCEIROS ' +
-        'SET DATA_PAGAMENTO = :DATA_PGTO, ' +
-        '    VALOR_JUROS = :JUROS, ' +
-        '    VALOR_PAGO = :PAGO, ' +
-        '    STATUS = ''BAIXADO'' ' +
-        'WHERE ID = :ID AND STATUS = ''ABERTO''';
-
-      qryExec.ParamByName('DATA_PGTO').AsDate := Date;
-      qryExec.ParamByName('JUROS').AsCurrency := ValorJuros;
-      qryExec.ParamByName('PAGO').AsCurrency := ValorTotal;
-      qryExec.ParamByName('ID').AsInteger := qryLancamentos.FieldByName('ID').AsInteger;
-      qryExec.ExecSQL;
-      if qryExec.RowsAffected <> 1 then
-        raise Exception.Create('Título indisponível. Atualize a consulta.');
-
-      DataModule2.FDConnection1.Commit;
-    except
-      on E: Exception do
-      begin
-        if DataModule2.FDConnection1.InTransaction then DataModule2.FDConnection1.Rollback;
+    BaixarTitulo(DataModule2.FDConnection1, qryLancamentos.FieldByName('ID').AsInteger,
+      ValorJuros, ValorTotal);
+  except
+    on E: Exception do
+    begin
         ShowMessage('Erro na transação: ' + E.Message);
         Exit;
-      end;
     end;
-  finally
-    qryExec.Free;
   end;
   btnBuscarClick(nil);
   ShowMessage('Título baixado com sucesso.');

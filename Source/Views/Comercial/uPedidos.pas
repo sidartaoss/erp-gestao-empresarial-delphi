@@ -89,7 +89,7 @@ type
 implementation
 
 uses
-  uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
+  uPedido, uPedidoRepository, uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -179,7 +179,7 @@ var
   L, Alvo: TListItem;
   ID: Integer;
 begin
-  if De.Checked and Ate.Checked and (Trunc(De.Date)>Trunc(Ate.Date)) then
+  if not TPedido.PeriodoValido(De.Checked, Ate.Checked, De.Date, Ate.Date) then
   begin
     ShowMessage('A data inicial de emissão deve ser anterior ou igual à data final.');
     De.SetFocus;
@@ -191,25 +191,8 @@ begin
   try
     Pedidos.Items.Clear;
     Alvo := nil;
-    Q.SQL.Text := 'select V.*, P.SITUACAO from VW_PEDIDOS_VENDA V '+
-      'join PEDIDOS_VENDA P on P.ID=V.ID where 1=1';
-    if Trim(Busca.Text)<>'' then
-    begin
-      Q.SQL.Add('and (V.ID=:NUM or V.CLIENTE containing :NOME)');
-    end;
-    if Filtro.ItemIndex>0 then Q.SQL.Add('and P.SITUACAO=:ST');
-    if De.Checked then Q.SQL.Add('and V.EMISSAO>=:INICIO');
-    if Ate.Checked then Q.SQL.Add('and V.EMISSAO<=:FIM');
-    Q.SQL.Add('order by V.ID desc');
-    if De.Checked then Q.ParamByName('INICIO').AsDate := Trunc(De.Date);
-    if Ate.Checked then Q.ParamByName('FIM').AsDate := Trunc(Ate.Date);
-    if Trim(Busca.Text)<>'' then
-    begin
-      Q.ParamByName('NUM').AsInteger := StrToIntDef(Trim(Busca.Text),-1);
-      Q.ParamByName('NOME').AsString := Trim(Busca.Text);
-    end;
-    if Filtro.ItemIndex>0 then Q.ParamByName('ST').AsString := UpperCase(Filtro.Text);
-    Q.Open;
+    ListarPedidos(Q, Busca.Text, Filtro.Text, Filtro.ItemIndex > 0,
+      De.Checked, Ate.Checked, De.Date, Ate.Date);
     while not Q.Eof do
     begin
       L := Pedidos.Items.Add;
@@ -276,13 +259,7 @@ begin
     Q := Consulta;
     try
       // Uma consulta evita misturar cabecalho e itens de versoes diferentes.
-      Q.SQL.Text := 'select P.*, C.NOME_RAZAO, I.PRODUTO_ID, I.QUANTIDADE, I.PRECO_UNITARIO, '+
-        'A.CODIGO, A.DESCRICAO, U.SIGLA from PEDIDOS_VENDA P join PESSOAS C on C.ID=P.CLIENTE_ID '+
-        'left join PEDIDOS_VENDA_ITENS I on I.PEDIDO_ID=P.ID '+
-        'left join PRODUTOS A on A.ID=I.PRODUTO_ID '+
-        'left join UNIDADES U on U.ID=A.UNIDADE_ID where P.ID=:ID order by I.SEQUENCIA';
-      Q.ParamByName('ID').AsInteger := ID;
-      Q.Open;
+      AbrirPedido(Q, ID);
       if not Q.IsEmpty then
       begin
         FID := ID;
@@ -376,7 +353,7 @@ begin
   FPrecos := nil;
   Q := Consulta;
   try
-    Q.Open('select ID,NOME_RAZAO,CPF_CNPJ from PESSOAS where TIPO=''C'' and ATIVO=''S'' order by NOME_RAZAO');
+    AbrirClientes(Q);
     while not Q.Eof do
     begin
       Cliente.Items.AddObject(Q.Fields[1].AsString+' - '+Q.Fields[2].AsString,
@@ -385,8 +362,7 @@ begin
     end;
     Cliente.ItemIndex := Cliente.Items.IndexOfObject(Atual);
     Q.Close;
-    Q.Open('select P.ID,P.CODIGO,P.DESCRICAO,P.PRECO,U.SIGLA from PRODUTOS P '+
-      'join UNIDADES U on U.ID=P.UNIDADE_ID where P.ATIVO=1 order by P.DESCRICAO');
+    AbrirProdutos(Q);
     Q.FetchAll;
     SetLength(FSiglas,Q.RecordCount);
     SetLength(FPrecos,Q.RecordCount);
@@ -460,7 +436,7 @@ var
   I: Integer;
   Texto: string;
 begin
-  Soma := 0;
+  Soma := TPedido.Total(FLinhas);
   Codigos := TStringList.Create;
   Codigos.Sorted := True;
   Codigos.Duplicates := dupIgnore;
@@ -481,7 +457,6 @@ begin
       L.SubItems.Add(FormatFloat('0.###',Linha.Quantidade,FBR)+' '+Linha.Sigla);
       L.SubItems.Add(FormatFloat('#,##0.00',Linha.Unitario,FBR));
       L.SubItems.Add(FormatFloat('#,##0.00',Linha.Subtotal,FBR));
-      Soma := Soma + Linha.Subtotal;
     end;
     Texto := Format('Produtos distintos: %d',[Codigos.Count]);
     for I := 0 to Unidades.Count-1 do
@@ -500,7 +475,6 @@ procedure TfrmPedidos.AdicionarClick(Sender: TObject);
 var
   Linha: TItemVenda;
   Soma: Currency;
-  I: Integer;
 begin
   if Produto.ItemIndex<0 then
   begin
@@ -514,13 +488,8 @@ begin
     Linha.Quantidade := Numero(Qtd,3,999999999.999);
     if Linha.Quantidade<=0 then raise EArgumentException.Create('Quantidade deve ser maior que zero.');
     Linha.Unitario := Numero(Preco,2,9999999999999.99);
-    Soma := Linha.Subtotal;
-    for I := 0 to High(FLinhas) do
-      if I<>FAlterando then
-      begin
-        Soma := Soma + FLinhas[I].Subtotal;
-        if Soma>9999999999999.99 then raise ERangeError.Create('Total acima do limite.');
-      end;
+    Soma := Linha.Subtotal + TPedido.Total(FLinhas, FAlterando);
+    if Soma>9999999999999.99 then raise ERangeError.Create('Total acima do limite.');
   except
     on E: Exception do
     begin
@@ -579,82 +548,27 @@ end;
 
 procedure TfrmPedidos.Atualizar(const Estado: string);
 var
-  Q: TFDQuery;
-  ID, I: Integer;
-  Gravando: Boolean;
+  Pedido: TPedido;
+  ID: Integer;
 begin
-  ID := FID;
-  Gravando := Estado='RASCUNHO';
-  Q := Consulta;
+  Pedido := Default(TPedido);
+  Pedido.ID := FID;
+  Pedido.Versao := FVersao;
+  if Estado = 'RASCUNHO' then
+  begin
+    Pedido.ClienteID := Integer(NativeInt(Cliente.Items.Objects[Cliente.ItemIndex]));
+    Pedido.Emissao := Emissao.Date;
+    Pedido.Observacao := Obs.Text;
+    Pedido.Itens := FLinhas;
+  end;
   try
-    Q.Connection.StartTransaction;
-    try
-      if ID=0 then
-        Q.SQL.Text := 'insert into PEDIDOS_VENDA (CLIENTE_ID,EMISSAO,OBSERVACAO) '+
-          'values (:C,:D,:O) returning ID'
-      else
-      begin
-        if Gravando then
-          Q.SQL.Text := 'update PEDIDOS_VENDA set CLIENTE_ID=:C,EMISSAO=:D,OBSERVACAO=:O '+
-            'where ID=:ID and VERSAO=:V and SITUACAO=''RASCUNHO'''
-        else
-        begin
-          Q.SQL.Text := 'update PEDIDOS_VENDA set SITUACAO=:S where ID=:ID and VERSAO=:V';
-          Q.ParamByName('S').AsString := Estado;
-        end;
-        Q.ParamByName('ID').AsInteger := ID;
-        Q.ParamByName('V').AsInteger := FVersao;
-      end;
-      if Gravando then
-      begin
-        Q.ParamByName('C').AsInteger := Integer(NativeInt(Cliente.Items.Objects[Cliente.ItemIndex]));
-        Q.ParamByName('D').AsDate := Trunc(Emissao.Date);
-        Q.ParamByName('O').AsString := Trim(Obs.Text);
-      end;
-      if ID=0 then
-      begin
-        Q.Open;
-        ID := Q.FieldByName('ID').AsInteger;
-        Q.Close;
-      end
-      else
-      begin
-        Q.ExecSQL;
-        if Q.RowsAffected<>1 then
-          raise EDatabaseError.Create('Pedido alterado por outro usuário. Recarregue a pesquisa.');
-      end;
-      if Gravando then
-      begin
-        if FID<>0 then
-        begin
-          Q.SQL.Text := 'delete from PEDIDOS_VENDA_ITENS where PEDIDO_ID=:PED';
-          Q.ParamByName('PED').AsInteger := ID;
-          Q.ExecSQL;
-        end;
-        Q.SQL.Text := 'insert into PEDIDOS_VENDA_ITENS '+
-          '(PEDIDO_ID, SEQUENCIA, PRODUTO_ID, QUANTIDADE, PRECO_UNITARIO) '+
-          'values (:PED,:SEQ,:PROD,:QTD,:VALOR)';
-        for I := 0 to High(FLinhas) do
-        begin
-          Q.ParamByName('PED').AsInteger := ID;
-          Q.ParamByName('SEQ').AsInteger := I+1;
-          Q.ParamByName('PROD').AsInteger := FLinhas[I].ProdutoID;
-          Q.ParamByName('QTD').AsCurrency := FLinhas[I].Quantidade;
-          Q.ParamByName('VALOR').AsCurrency := FLinhas[I].Unitario;
-          Q.ExecSQL;
-        end;
-      end;
-      Q.Connection.Commit;
-    except
-      on E: Exception do
-      begin
-        if Q.Connection.InTransaction then Q.Connection.Rollback;
-        ShowMessage('Não foi possível gravar o pedido. '+E.Message);
-        Exit;
-      end;
+    ID := GravarPedido(DataModule2.FDConnection1, Pedido, Estado);
+  except
+    on E: Exception do
+    begin
+      ShowMessage('Não foi possível gravar o pedido. '+E.Message);
+      Exit;
     end;
-  finally
-    Q.Free;
   end;
   Recarregar(ID);
 end;
@@ -685,7 +599,7 @@ procedure TfrmPedidos.DesfazerClick(Sender: TObject);
 begin
   if ConfirmarAcao('Descartar alterações', 'Descartar as alterações deste pedido?') then
   begin
-    if De.Checked and Ate.Checked and (Trunc(De.Date)>Trunc(Ate.Date)) then Recarregar(FID)
+    if not TPedido.PeriodoValido(De.Checked, Ate.Checked, De.Date, Ate.Date) then Recarregar(FID)
     else Listar(FID);
   end;
 end;

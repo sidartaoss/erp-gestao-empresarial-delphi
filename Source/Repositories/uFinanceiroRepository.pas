@@ -1,0 +1,81 @@
+﻿unit uFinanceiroRepository;
+
+interface
+
+uses FireDAC.Comp.Client;
+
+procedure ConsultarTitulos(qryLancamentos: TFDQuery; Operacao, Situacao: Integer; TemInicio, TemFim: Boolean; Inicio, Fim: TDateTime);
+procedure BaixarTitulo(Conexao: TFDConnection; ID: Integer; ValorJuros, ValorTotal: Currency);
+
+implementation
+
+uses System.SysUtils, Data.DB, FireDAC.Stan.Param;
+
+procedure ConsultarTitulos(qryLancamentos: TFDQuery; Operacao, Situacao: Integer; TemInicio, TemFim: Boolean; Inicio, Fim: TDateTime);
+const
+  Situacoes: array[0..6] of string = (
+    '', 'L.STATUS = ''ABERTO''',
+    'L.STATUS = ''ABERTO'' AND L.DATA_VENCIMENTO < :HOJE',
+    'L.STATUS = ''ABERTO'' AND L.DATA_VENCIMENTO = :HOJE',
+    'L.STATUS = ''ABERTO'' AND L.DATA_VENCIMENTO > :HOJE',
+    'L.STATUS = ''BAIXADO''', 'L.STATUS = ''CANCELADO''');
+var
+  Consulta: string;
+begin
+  Consulta := 'SELECT L.ID, L.TIPO, L.NUMERO_DOCUMENTO, P.NOME_RAZAO AS PESSOA, ' +
+    'P.CPF_CNPJ, L.DATA_EMISSAO, L.DATA_VENCIMENTO, L.DATA_PAGAMENTO, ' +
+    'L.VALOR_ORIGINAL, L.VALOR_JUROS, L.VALOR_PAGO, L.STATUS ' +
+    'FROM LANCAMENTOS_FINANCEIROS L INNER JOIN PESSOAS P ON P.ID = L.ID_PESSOA WHERE 1=1';
+  if Operacao = 1 then Consulta := Consulta + ' AND L.TIPO = ''P''';
+  if Operacao = 2 then Consulta := Consulta + ' AND L.TIPO = ''R''';
+  if Situacao > 0 then
+    Consulta := Consulta + ' AND ' + Situacoes[Situacao];
+  if TemInicio then Consulta := Consulta + ' AND L.DATA_VENCIMENTO >= :INICIO';
+  if TemFim then Consulta := Consulta + ' AND L.DATA_VENCIMENTO <= :FIM';
+  with qryLancamentos do
+  begin
+    Close;
+    SQL.Text := Consulta + ' ORDER BY L.DATA_VENCIMENTO, L.ID';
+    if Situacao in [2..4] then ParamByName('HOJE').AsDate := Date;
+    if TemInicio then ParamByName('INICIO').AsDate := Trunc(Inicio);
+    if TemFim then ParamByName('FIM').AsDate := Trunc(Fim);
+    Open;
+  end;
+end;
+
+procedure BaixarTitulo(Conexao: TFDConnection; ID: Integer; ValorJuros, ValorTotal: Currency);
+var
+  qryExec: TFDQuery;
+begin
+  qryExec := TFDQuery.Create(nil);
+  try
+    qryExec.Connection := Conexao;
+    Conexao.StartTransaction;
+    try
+      qryExec.SQL.Text :=
+        'UPDATE LANCAMENTOS_FINANCEIROS ' +
+        'SET DATA_PAGAMENTO = :DATA_PGTO, ' +
+        '    VALOR_JUROS = :JUROS, ' +
+        '    VALOR_PAGO = :PAGO, ' +
+        '    STATUS = ''BAIXADO'' ' +
+        'WHERE ID = :ID AND STATUS = ''ABERTO''';
+
+      qryExec.ParamByName('DATA_PGTO').AsDate := Date;
+      qryExec.ParamByName('JUROS').AsCurrency := ValorJuros;
+      qryExec.ParamByName('PAGO').AsCurrency := ValorTotal;
+      qryExec.ParamByName('ID').AsInteger := ID;
+      qryExec.ExecSQL;
+      if qryExec.RowsAffected <> 1 then
+        raise Exception.Create('Título indisponível. Atualize a consulta.');
+
+      Conexao.Commit;
+    except
+      if Conexao.InTransaction then Conexao.Rollback;
+      raise;
+    end;
+  finally
+    qryExec.Free;
+  end;
+end;
+
+end.

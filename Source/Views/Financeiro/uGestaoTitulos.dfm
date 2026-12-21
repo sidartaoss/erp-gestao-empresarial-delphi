@@ -254,22 +254,6 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object qryLancamentos: TFDQuery
     Connection = DataModule2.FDConnection1
-    SQL.Strings = (
-      'SELECT'
-      '  L.ID,'
-      '  L.TIPO,'
-      '  L.NUMERO_DOCUMENTO,'
-      '  P.NOME_RAZAO AS PESSOA,'
-      '  P.CPF_CNPJ,'
-      '  L.DATA_EMISSAO,'
-      '  L.DATA_VENCIMENTO,'
-      '  L.DATA_PAGAMENTO,'
-      '  L.VALOR_ORIGINAL,'
-      '  L.VALOR_JUROS,'
-      '  L.VALOR_PAGO,'
-      '  L.STATUS'
-      'FROM LANCAMENTOS_FINANCEIROS L'
-      'INNER JOIN PESSOAS P ON P.ID = L.ID_PESSOA')
     Left = 680
     Top = 246
   end
