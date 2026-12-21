@@ -11,7 +11,7 @@ implementation
 
 uses System.SysUtils, System.Math, Data.DB, FireDAC.Comp.Client, FireDAC.Stan.Param,
   ACBrNFeNotasFiscais, ACBrNFe.Classes, ACBrDFeUtil, ACBrDFe.Conversao,
-  ACBrNFe.Conversao, pcnConversao, pcnConversaoNFe, uDMConexao, uDocumentos, uRegrasComerciais;
+  ACBrNFe.Conversao, pcnConversao, pcnConversaoNFe, uDMConexao, uDocumentos, uRegrasComerciais, uFiscalRepository;
 
 procedure MontarNota(Componente: TACBrNFe; Empresa, Cliente, Pedido, Serie,
   Numero: Integer; const UF: string; Total: Currency);
@@ -30,14 +30,7 @@ var
   var
     Doc, NomeCampo: string;
   begin
-    Q.Close;
-    Q.SQL.Text := 'select p.NOME_RAZAO,p.CPF_CNPJ,p.IE,e.CEP,e.LOGRADOURO,'+
-      'e.NUMERO,e.COMPLEMENTO,e.BAIRRO,m.UF,m.NOME,m.COD_IBGE from PESSOAS p '+
-      'join ENDERECOS e on e.ID_PESSOA=p.ID and e.PRINCIPAL=1 '+
-      'join MUNICIPIOS m on m.ID=e.ID_MUNICIPIO where p.ID=:id and p.TIPO=:tipo and p.ATIVO=''S''';
-    Q.ParamByName('id').AsInteger := ID;
-    Q.ParamByName('tipo').AsString := Tipo;
-    Q.Open;
+    AbrirPessoaFiscal(Q, ID, Tipo);
     if Q.IsEmpty then
       raise Exception.CreateFmt('Confira cadastro ativo e endereço principal da pessoa %d.',[ID]);
     for NomeCampo in TArray<string>.Create('CEP','LOGRADOURO','NUMERO','BAIRRO','NOME','COD_IBGE') do
@@ -117,21 +110,12 @@ begin
       finNFe := fnNormal;
       indFinal := cfConsumidorFinal;
       indPres := pcPresencial;
-      verProc := 'ERP 2.1.0';
+      verProc := 'ERP 2.2.0';
     end;
     Pessoa(Empresa,'E');
     Pessoa(Cliente,'C');
     Q.Close;
-    Q.SQL.Text := 'select i.*,a.CODIGO,a.DESCRICAO,a.GTIN,a.NCM,a.CEST,a.ORIGEM,a.ATIVO,'+
-      'u.SIGLA,r.CFOP,r.CST,r.ALIQUOTA from PEDIDOS_VENDA_ITENS i '+
-      'join PRODUTOS a on a.ID=i.PRODUTO_ID join UNIDADES u on u.ID=a.UNIDADE_ID '+
-      'left join VW_PRODUTO_TRIBUTACAO r on r.PRODUTO_ID=a.ID and r.REGIME=''NORMAL'' '+
-      'and r.OPERACAO=''VENDA'' and r.UF_ORIGEM=:uf and r.UF_DESTINO=r.UF_ORIGEM '+
-      'and r.INICIO<=current_date and (r.FIM is null or r.FIM>=current_date) '+
-      'where i.PEDIDO_ID=:id order by i.SEQUENCIA';
-    Q.ParamByName('uf').AsString := UF;
-    Q.ParamByName('id').AsInteger := Pedido;
-    Q.Open;
+    AbrirItensFiscais(Q, Pedido, UF);
     Soma := 0;
     SomaICMS := 0;
     Seq := 0;

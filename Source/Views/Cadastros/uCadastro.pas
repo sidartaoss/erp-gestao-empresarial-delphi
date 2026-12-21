@@ -7,10 +7,9 @@ uses
   Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Grids, Vcl.DBGrids, Data.DB,
   FireDAC.Comp.Client, FireDAC.Stan.Param, FireDAC.Stan.Intf,
   FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.DatS, FireDAC.Phys.Intf,
-  FireDAC.DApt.Intf, FireDAC.Stan.Async, FireDAC.DApt, FireDAC.Comp.DataSet, uEnderecos;
+  FireDAC.DApt.Intf, FireDAC.Stan.Async, FireDAC.DApt, FireDAC.Comp.DataSet, uEnderecos, uPessoa;
 
 type
-  TTipoCadastro = (tcEmpresa, tcCliente, tcFornecedor);
 
   TfrmCadastro = class(TForm)
     pnlLista: TPanel;
@@ -81,15 +80,12 @@ type
 
 implementation
 
-uses uConfirmacao, uEndereco, uDMConexao, uDocumentos, System.UITypes;
+uses uPessoaRepository, uEnderecoRepository, uConfirmacao, uEndereco, uDMConexao, uDocumentos, System.UITypes;
 
 {$R *.dfm}
 
 const
-  Tipos: array[TTipoCadastro] of string = ('E', 'C', 'F');
   Nomes: array[TTipoCadastro] of string = ('Empresas', 'Clientes', 'Fornecedores');
-  Campos: array[0..5] of string = (
-    'NOME_RAZAO', 'FANTASIA', 'CPF_CNPJ', 'IE', 'TELEFONE', 'EMAIL');
 
 procedure TfrmCadastro.Preparar(Tipo: TTipoCadastro);
 begin
@@ -142,31 +138,8 @@ begin
 end;
 
 procedure TfrmCadastro.Atualizar(ID: Integer);
-var
-  SQL: string;
 begin
-  qry.Close;
-  SQL := 'SELECT P.*, M.NOME AS MUNICIPIO, M.UF, CASE WHEN ATIVO = ''N'' THEN ''Inativo'' ELSE ''Ativo'' END AS SITUACAO ' +
-    'FROM PESSOAS P LEFT JOIN ENDERECOS E ON E.ID_PESSOA=P.ID AND E.PRINCIPAL=1 ' +
-    'LEFT JOIN MUNICIPIOS M ON M.ID=E.ID_MUNICIPIO WHERE P.TIPO = :TIPO';
-  case cbSituacao.ItemIndex of
-    1: SQL := SQL + ' AND COALESCE(ATIVO, ''S'') = ''S''';
-    2: SQL := SQL + ' AND ATIVO = ''N''';
-  end;
-  if Trim(edBusca.Text) <> '' then
-    SQL := SQL + ' AND (NOME_RAZAO CONTAINING :NOME OR FANTASIA CONTAINING :NOME OR ' +
-      'REPLACE(REPLACE(REPLACE(CPF_CNPJ, ''.'', ''''), ''-'', ''''), ''/'', '''') CONTAINING :DOC)';
-  qry.SQL.Text := SQL + ' ORDER BY NOME_RAZAO, P.ID';
-  qry.ParamByName('TIPO').AsString := Tipos[FTipo];
-  if Trim(edBusca.Text) <> '' then
-  begin
-    qry.ParamByName('NOME').AsString := Trim(edBusca.Text);
-    if NormalizarDocumento(edBusca.Text) = '' then
-      qry.ParamByName('DOC').AsString := Trim(edBusca.Text)
-    else
-      qry.ParamByName('DOC').AsString := NormalizarDocumento(edBusca.Text);
-  end;
-  qry.Open;
+  ConsultarPessoas(qry, FTipo, cbSituacao.ItemIndex, edBusca.Text);
   if ID > 0 then qry.Locate('ID', ID, []);
   MudouRegistro(nil, nil);
 end;
@@ -181,15 +154,15 @@ begin
   btnAtivo.Caption := '&Inativar';
   if btnEditar.Enabled and (qry.FieldByName('ATIVO').AsString = 'N') then
     btnAtivo.Caption := '&Reativar';
-  for I := Low(Campos) to High(Campos) do
+  for I := Low(CamposPessoa) to High(CamposPessoa) do
     if btnEditar.Enabled then
-      FControles[I].Text := qry.FieldByName(Campos[I]).AsString
+      FControles[I].Text := qry.FieldByName(CamposPessoa[I]).AsString
     else
       FControles[I].Clear;
   if btnEditar.Enabled then
-    FEnderecos.Carregar(DataModule2.FDConnection1, qry.FieldByName('ID').AsInteger)
+    CarregarEnderecos(DataModule2.FDConnection1, qry.FieldByName('ID').AsInteger, FEnderecos)
   else
-    FEnderecos.Clear;
+    FEnderecos.Reiniciar;
   Listar(0);
 end;
 
@@ -212,7 +185,7 @@ var
   Controle: TEdit;
 begin
   FNovo := True;
-  FEnderecos.Clear;
+  FEnderecos.Reiniciar;
   Listar(0);
   for Controle in FControles do Controle.Clear;
   ModoEdicao(True);
@@ -304,7 +277,7 @@ end;
 
 procedure TfrmCadastro.PrincipalEndereco(Sender: TObject);
 begin
-  FEnderecos.Move(lstEnderecos.ItemIndex, 0);
+  FEnderecos.TornarPrincipal(lstEnderecos.ItemIndex);
   Listar(0);
 end;
 
@@ -316,6 +289,8 @@ begin
 end;
 
 procedure TfrmCadastro.Validar;
+var
+  Pessoa: TPessoa;
   procedure Falha(Campo: TEdit; const Mensagem: string);
   begin
     Campo.SetFocus;
@@ -324,77 +299,32 @@ procedure TfrmCadastro.Validar;
 
 begin
   if Trim(edNome.Text) = '' then Falha(edNome, 'Informe o nome ou a razão social.');
-  if not DocumentoValido(edDoc.Text, FTipo = tcEmpresa) then
+  Pessoa.Tipo := FTipo;
+  Pessoa.Documento := edDoc.Text;
+  if not Pessoa.AceitaDocumento then
     Falha(edDoc, 'Confira o documento. Empresas exigem CNPJ. Clientes e fornecedores aceitam CPF ou CNPJ.');
   edDoc.Text := NormalizarDocumento(edDoc.Text);
 end;
 
 procedure TfrmCadastro.Gravar(AlterarSituacao: Boolean);
 var
-  Comando: TFDQuery;
-  ID, I: Integer;
-  Valores, Lista: string;
+  Pessoa: TPessoa;
+  ID: Integer;
 begin
-  ID := 0;
-  Comando := TFDQuery.Create(nil);
-  try
-    Comando.Connection := qry.Connection;
-    if AlterarSituacao then
-      Lista := 'ATIVO = CASE WHEN ATIVO = ''N'' THEN ''S'' ELSE ''N'' END'
-    else
-      for I := Low(Campos) to High(Campos) do
-      begin
-        if I > 0 then Lista := Lista + ', ';
-        Lista := Lista + Campos[I];
-        if FNovo then Valores := Valores + ', :' + Campos[I]
-        else Lista := Lista + ' = :' + Campos[I];
-      end;
-
-    if FNovo and not AlterarSituacao then
-      Comando.SQL.Text := 'INSERT INTO PESSOAS (TIPO, ' + Lista +
-        ') VALUES (:TIPO' + Valores + ') RETURNING ID'
-    else
-    begin
-      ID := qry.FieldByName('ID').AsInteger;
-      Comando.SQL.Text := 'UPDATE PESSOAS SET ' + Lista +
-        ', VERSAO = VERSAO + 1 WHERE ID = :ID AND TIPO = :TIPO AND VERSAO = :VERSAO';
-      Comando.ParamByName('ID').AsInteger := ID;
-      Comando.ParamByName('VERSAO').AsInteger := qry.FieldByName('VERSAO').AsInteger;
-    end;
-    Comando.ParamByName('TIPO').AsString := Tipos[FTipo];
-    if not AlterarSituacao then
-      for I := Low(Campos) to High(Campos) do
-        Comando.ParamByName(Campos[I]).AsString := Trim(FControles[I].Text);
-
-    Comando.Connection.StartTransaction;
-    try
-      if FNovo and not AlterarSituacao then
-      begin
-        Comando.Open;
-        ID := Comando.FieldByName('ID').AsInteger;
-        Comando.Close;
-      end
-      else
-      begin
-        Comando.ExecSQL;
-        if Comando.RowsAffected <> 1 then
-          raise Exception.Create('Cadastro alterado por outra sessão. Atualize a consulta.');
-      end;
-      if not AlterarSituacao then FEnderecos.Gravar(DataModule2.FDConnection1, ID);
-      Comando.Connection.Commit;
-    except
-      on E: Exception do
-      begin
-        if Comando.Connection.InTransaction then Comando.Connection.Rollback;
-        if E is EFDDBEngineException then
-          if (Pos('UX_PESSOA_TIPO_DOC', UpperCase(E.Message)) > 0) then
-            raise EArgumentException.Create('Documento já cadastrado nesta categoria. Consulte também os inativos.');
-        raise;
-      end;
-    end;
-  finally
-    Comando.Free;
+  Pessoa := Default(TPessoa);
+  Pessoa.Tipo := FTipo;
+  if not FNovo or AlterarSituacao then
+  begin
+    Pessoa.ID := qry.FieldByName('ID').AsInteger;
+    Pessoa.Versao := qry.FieldByName('VERSAO').AsInteger;
   end;
+  Pessoa.Nome := edNome.Text;
+  Pessoa.Fantasia := edFantasia.Text;
+  Pessoa.Documento := edDoc.Text;
+  Pessoa.IE := edIE.Text;
+  Pessoa.Telefone := edTelefone.Text;
+  Pessoa.Email := edEmail.Text;
+  ID := GravarPessoa(DataModule2.FDConnection1, Pessoa, FEnderecos, AlterarSituacao);
   FNovo := False;
   ModoEdicao(False);
   if not AlterarSituacao then

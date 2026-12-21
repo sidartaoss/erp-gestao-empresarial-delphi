@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.1.0
+# Arquitetura do ERP · v2.2.0
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -13,7 +13,8 @@ ERP_FB_DATABASE tem prioridade sobre Database. Sem ambos, o ERP usa Data/ERP_FIN
 | Diretório em Source | Responsabilidade atual |
 | --- | --- |
 | Core | Configuração e conexão FireDAC |
-| Models | Endereços e coleção de endereços |
+| Models | Pessoas, endereços, produtos, tributação, títulos, pedidos, itens e notas fiscais |
+| Repositories | Consultas parametrizadas, gravações e transações FireDAC |
 | Utils | Validação de documentos |
 | Infrastructure/ACBr | Montagem da NF-e |
 | Views/Principal e Views/Shared | Menu e confirmações |
@@ -22,7 +23,24 @@ ERP_FB_DATABASE tem prioridade sobre Database. Sem ambos, o ERP usa Data/ERP_FIN
 | Views/Comercial | Pedidos de venda |
 | Views/Fiscal | Emissão, prévia XML e histórico de testes locais |
 
-A separação é incremental. Ainda há SQL nas telas, em uEnderecos e na montagem da NF-e. A próxima etapa é extrair a persistência para repositórios e as regras para serviços, por módulo, com testes de regressão.
+## Fluxo de dados
+
+As telas coletam e exibem os dados. Os modelos não dependem de FireDAC, VCL ou ACBr. Nas consultas, as telas ainda usam datasets FireDAC para mostrar resultados e navegar pelas grades. Os repositórios recebem a conexão ou a consulta do chamador. Quem recebe uma nova consulta fiscal é responsável por liberá-la.
+
+| Repositório | Operações |
+| --- | --- |
+| [Pessoas](../Source/Repositories/uPessoaRepository.pas) | Busca, inclusão, alteração e ativação com controle de versão |
+| [Endereços](../Source/Repositories/uEnderecoRepository.pas) | Municípios, endereço principal e exclusões na transação da pessoa |
+| [Produtos](../Source/Repositories/uProdutoRepository.pas) | Produtos, unidades, grupos e regras de tributação |
+| [Pedidos](../Source/Repositories/uPedidoRepository.pas) | Consulta por período, gravação de cabeçalho e itens, mudanças de situação |
+| [Financeiro](../Source/Repositories/uFinanceiroRepository.pas) | Consulta por vencimento e baixa de títulos em aberto |
+| [Fiscal](../Source/Repositories/uFiscalRepository.pas) | Dados para ACBr, numeração, registro de NF-e e histórico de testes locais |
+
+A gravação de pessoa e endereços usa uma única transação. Ao confirmar ou cancelar um pedido, o repositório altera a situação sem substituir os itens. O registro da nota e o histórico fiscal também são gravados juntos. O ACBr continua responsável pela montagem do XML.
+
+## Verificação dos repositórios
+
+Os testes DUnitX de consultas verificam as cláusulas e parâmetros gerados em memória. Para testar gravações, use uma cópia descartável da base. Edite dois endereços, troque o principal e confira o resultado após reabrir o cadastro. Salve um produto com GTIN vazio e uma regra sem término. Altere um rascunho, confirme e confira se os itens foram preservados. Faça uma baixa e verifique se o título sai do filtro de abertos. Na prévia fiscal de demonstração, valide a estrutura e reabra o histórico local sem transmitir a nota.
 
 ## Banco e bibliotecas
 

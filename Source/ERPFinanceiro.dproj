@@ -130,6 +130,17 @@
         <DCCReference Include="Models\uItemVenda.pas"/>
         <DCCReference Include="Utils\uDocumentos.pas"/>
         <DCCReference Include="Models\uEnderecos.pas"/>
+        <DCCReference Include="Models\uPessoa.pas"/>
+        <DCCReference Include="Models\uProduto.pas"/>
+        <DCCReference Include="Models\uTitulo.pas"/>
+        <DCCReference Include="Models\uPedido.pas"/>
+        <DCCReference Include="Models\uNotaFiscal.pas"/>
+        <DCCReference Include="Repositories\uEnderecoRepository.pas"/>
+        <DCCReference Include="Repositories\uFinanceiroRepository.pas"/>
+        <DCCReference Include="Repositories\uFiscalRepository.pas"/>
+        <DCCReference Include="Repositories\uPedidoRepository.pas"/>
+        <DCCReference Include="Repositories\uPessoaRepository.pas"/>
+        <DCCReference Include="Repositories\uProdutoRepository.pas"/>
         <DCCReference Include="Views\Cadastros\uEndereco.pas">
             <Form>frmEndereco</Form>
         </DCCReference>

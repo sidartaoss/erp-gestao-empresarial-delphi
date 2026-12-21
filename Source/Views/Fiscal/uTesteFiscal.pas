@@ -14,29 +14,12 @@ implementation
 uses System.SysUtils, System.IOUtils, System.RegularExpressions, System.Types,
   Vcl.ExtCtrls, Vcl.Graphics, Vcl.Grids, Vcl.DBGrids, Winapi.Windows, Winapi.ShellAPI,
   Vcl.Forms, Vcl.StdCtrls, Vcl.Controls, FireDAC.Comp.Client, FireDAC.Stan.Param,
-  Data.DB, uDMConexao, ACBrNFe, ACBrNFeDANFeFPDF, ACBrDFe.Conversao,
+  Data.DB, uFiscalRepository, uDMConexao, ACBrNFe, ACBrNFeDANFeFPDF, ACBrDFe.Conversao,
   ACBrNFe.Conversao, pcnConversao, pcnConversaoNFe;
 
 procedure RegistrarTeste(Pedido, Emitente: Integer; const Tipo, Detalhe: string; Codigo: Integer);
-var
-  Q: TFDQuery;
 begin
-  Q := TFDQuery.Create(nil);
-  try
-    Q.Connection := DataModule2.FDConnection1;
-    Q.SQL.Text := 'insert into FISCAL_TESTES (PEDIDO_ID,EMITENTE_ID,TIPO,CODIGO,DETALHE) '+
-      'values (:pedido,:empresa,:tipo,:codigo,:detalhe)';
-    Q.ParamByName('pedido').AsInteger := Pedido;
-    Q.ParamByName('empresa').AsInteger := Emitente;
-    Q.ParamByName('tipo').AsString := Tipo;
-    Q.ParamByName('codigo').DataType := ftInteger;
-    if Codigo=0 then Q.ParamByName('codigo').Clear
-    else Q.ParamByName('codigo').AsInteger := Codigo;
-    Q.ParamByName('detalhe').AsString := Copy(Detalhe,1,1500);
-    Q.ExecSQL;
-  finally
-    Q.Free;
-  end;
+  InserirTeste(DataModule2.FDConnection1, Pedido, Emitente, Tipo, Detalhe, Codigo);
 end;
 
 type
@@ -249,14 +232,7 @@ begin
   Fechar.Cancel := True;
   Consulta := TFDQuery.Create(Self);
   Consulta.Connection := DataModule2.FDConnection1;
-  Consulta.SQL.Text :=
-    'select t.id,t.momento,t.tipo,t.codigo,t.detalhe,p.nome_razao, '+
-    'case t.tipo when ''SIMULACAO'' then ''Simulação de rejeição'' when ''PDF_DEMO'' then ''DANFE de demonstração'' else ''Validação XSD'' end operacao, '+
-    'case t.tipo when ''SIMULACAO'' then ''Rejeição simulada'' when ''PDF_DEMO'' then ''PDF gerado'' when ''XSD_OK'' then ''Compatível'' when ''XSD_INVALIDO'' then ''Inválida'' else ''Não concluída'' end resultado '+
-    'from fiscal_testes t join pessoas p on p.id=t.emitente_id '+
-    'where t.pedido_id=:pedido order by t.momento desc,t.id desc ';
-  Consulta.ParamByName('pedido').AsInteger := Pedido;
-  Consulta.Open;
+  ConsultarTestes(Consulta, Pedido);
   Consulta.FieldByName('MOMENTO').OnGetText := FormatarData;
   Fonte := TDataSource.Create(Self);
   Fonte.DataSet := Consulta;

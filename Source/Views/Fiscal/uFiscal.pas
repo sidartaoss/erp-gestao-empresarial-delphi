@@ -45,7 +45,6 @@ type
     FTotal: Currency;
     FEstado, FChave, FXML, FProtocolo: string;
     procedure Conferir;
-    function Consulta(const SQL: string): TFDQuery;
     procedure Registrar(const Estado: string; Codigo: Integer; const Motivo,
       Resposta, XML, Chave, Protocolo: string);
     procedure Operar(Sender: TObject);
@@ -53,24 +52,12 @@ type
 
 implementation
 
-uses uConfiguracao, System.IOUtils,
+uses uNotaFiscal, uFiscalRepository, uConfiguracao, System.IOUtils,
   Vcl.Dialogs, ACBrNFe, ACBrNFeNotasFiscais, ACBrNFeDANFeFPDF,
   ACBrDFeSSL, ACBrDFe.Conversao, ACBrNFe.Conversao, pcnConversao,
   pcnConversaoNFe, uDMConexao, uConfirmacao, uGerarNFe, uPreviaXML, uTesteFiscal;
 
 {$R *.dfm}
-
-function TfrmFiscal.Consulta(const SQL: string): TFDQuery;
-begin
-  Result := TFDQuery.Create(Self);
-  try
-    Result.Connection := DataModule2.FDConnection1;
-    Result.Open(SQL);
-  except
-    Result.Free;
-    raise;
-  end;
-end;
 
 function Selecionado(C: TComboBox): Integer;
 begin
@@ -88,7 +75,7 @@ begin
   try
   Empresa.Clear;
   Lista.Close;
-  Q := Consulta('select ID,NOME_RAZAO,CPF_CNPJ from PESSOAS where TIPO=''E'' and ATIVO=''S'' order by 2');
+  Q := EmitentesAtivos(DataModule2.FDConnection1);
   try
     while not Q.Eof do
     begin
@@ -102,10 +89,7 @@ begin
     Q.Free;
   end;
   Lista.Connection := DataModule2.FDConnection1;
-  Lista.Open('select v.ID,v.EMISSAO,v.CLIENTE,v.TOTAL,n.NUMERO,coalesce(n.SITUACAO,''SEM NOTA'') ESTADO '+
-    'from VW_PEDIDOS_VENDA v join PEDIDOS_VENDA p on p.ID=v.ID '+
-    'left join NFE_HOMOLOGACAO n on n.PEDIDO_ID=v.ID '+
-    'where p.SITUACAO=''CONFIRMADO'' or n.PEDIDO_ID is not null order by v.ID desc');
+  ListarNotas(Lista);
   if Lista.FieldByName('TOTAL') is TNumericField then
     TNumericField(Lista.FieldByName('TOTAL')).DisplayFormat := '#,##0.00';
   if FPedido>0 then Lista.Locate('ID',FPedido,[]);
@@ -140,8 +124,7 @@ begin
     Detalhes.Lines.Add('Confirme um pedido em Comercial > Pedidos de venda (F7).')
   else
   begin
-    Q := Consulta('select v.CLIENTE_ID,v.TOTAL,p.SITUACAO COMERCIAL,p.OBSERVACAO,n.* from VW_PEDIDOS_VENDA v '+
-      'join PEDIDOS_VENDA p on p.ID=v.ID left join NFE_HOMOLOGACAO n on n.PEDIDO_ID=v.ID where v.ID='+IntToStr(FPedido));
+    Q := PedidoFiscal(DataModule2.FDConnection1, FPedido);
     try
       FDemo := Pos('[DEMO-NFE-001]',Q.FieldByName('OBSERVACAO').AsString)=1;
       FCliente := Q.Fields[0].AsInteger;
@@ -163,7 +146,7 @@ begin
         Dados.Caption := Format('NF-e %d   |   Série %d   |   Protocolo %s',[FNumero,FSerie,FProtocolo]);
         ChaveAcesso.Text := 'Chave de acesso    '+FChave;
         Q.Close;
-        Q.Open('select first 10 MOMENTO,SITUACAO,CSTAT,MOTIVO from NFE_HISTORICO where PEDIDO_ID='+IntToStr(FPedido)+' order by ID desc');
+        HistoricoNota(Q, FPedido);
         while not Q.Eof do
         begin
           Detalhes.Lines.Add(Q.Fields[0].AsString+'   '+Q.Fields[1].AsString+'   '+
@@ -234,9 +217,7 @@ begin
     Exit;
   end;
   try
-    Q := Consulta(Format('select m.UF,p.CPF_CNPJ,c.CPF_CNPJ DOC_CLIENTE from PESSOAS p '+
-      'join PESSOAS c on c.ID=%d join ENDERECOS e on e.ID_PESSOA=p.ID and e.PRINCIPAL=1 '+
-      'join MUNICIPIOS m on m.ID=e.ID_MUNICIPIO where p.ID=%d',[FCliente,FEmitente]));
+    Q := DocumentosNota(DataModule2.FDConnection1, FCliente, FEmitente);
     try
       FUF := Q.Fields[0].AsString;
       FDemo := FDemo or (Q.Fields[1].AsString='11222333000181') or (Q.Fields[2].AsString='52998224725');
@@ -244,7 +225,7 @@ begin
       Q.Free;
     end;
     if Length(FUF)<>2 then raise Exception.Create('Confira o endereço principal do emitente e sua UF.');
-    if (FSerie<1) or (FSerie>889) then raise Exception.Create('Confira a série em [Fiscal].');
+    if not uNotaFiscal.TNotaFiscal.SerieValida(FSerie) then raise Exception.Create('Confira a série em [Fiscal].');
     N := TACBrNFe.Create(nil);
     try
       N.Configuracoes.WebServices.Ambiente := taHomologacao;
@@ -274,60 +255,16 @@ end;
 procedure TfrmFiscal.Registrar(const Estado: string; Codigo: Integer; const Motivo,
   Resposta, XML, Chave, Protocolo: string);
 var
-  C: TFDConnection;
-  Q: TFDQuery;
+  Nota: uNotaFiscal.TNotaFiscal;
 begin
-  C := DataModule2.FDConnection1;
-  if C.InTransaction then raise Exception.Create('Finalize a operação em andamento.');
-  Q := TFDQuery.Create(nil);
-  try
-    Q.Connection := C;
-    C.StartTransaction;
-    try
-      if (Estado='VALIDADA') or (Estado='PENDENTE') and (FEstado='VALIDADA') then
-      begin
-        Q.Open('select ID from PEDIDOS_VENDA where SITUACAO=''CONFIRMADO'' and ID='+IntToStr(FPedido)+' with lock');
-        if Q.IsEmpty then raise Exception.Create('Pedido não confirmado.');
-        Q.Close;
-      end;
-      if FEstado='' then
-        Q.SQL.Text := 'insert into NFE_HOMOLOGACAO (PEDIDO_ID,EMITENTE_ID,SERIE,NUMERO,CHAVE,SITUACAO,XML_NFE,CSTAT,MOTIVO,PROTOCOLO) '+
-          'values (:p,:e,:s,:n,:ch,:st,:xml,:cod,:msg,:prot)'
-      else
-      begin
-        Q.SQL.Text := 'update NFE_HOMOLOGACAO set CHAVE=:ch,SITUACAO=:st,XML_NFE=:xml,CSTAT=:cod,MOTIVO=:msg,PROTOCOLO=:prot '+
-          'where PEDIDO_ID=:p and EMITENTE_ID=:e and SERIE=:s and NUMERO=:n and SITUACAO=:anterior and CHAVE=:antch';
-        Q.ParamByName('anterior').AsString := FEstado;
-        Q.ParamByName('antch').AsString := FChave;
-      end;
-      Q.ParamByName('p').AsInteger := FPedido;
-      Q.ParamByName('e').AsInteger := FEmitente;
-      Q.ParamByName('s').AsInteger := FSerie;
-      Q.ParamByName('n').AsInteger := FNumero;
-      Q.ParamByName('ch').AsString := Chave;
-      Q.ParamByName('st').AsString := Estado;
-      Q.ParamByName('xml').DataType := ftWideMemo;
-      Q.ParamByName('xml').Value := XML;
-      Q.ParamByName('cod').AsInteger := Codigo;
-      Q.ParamByName('msg').AsString := Copy(Motivo,1,500);
-      Q.ParamByName('prot').AsString := Protocolo;
-      Q.ExecSQL;
-      if Q.RowsAffected<>1 then raise Exception.Create('A nota mudou. Atualize a consulta.');
-      Q.SQL.Text := 'insert into NFE_HISTORICO (PEDIDO_ID,CHAVE,SITUACAO,CSTAT,MOTIVO,PROTOCOLO,RESPOSTA) '+
-        'select PEDIDO_ID,CHAVE,SITUACAO,CSTAT,MOTIVO,PROTOCOLO,:resp from NFE_HOMOLOGACAO where PEDIDO_ID=:pedido';
-      Q.ParamByName('resp').DataType := ftWideMemo;
-      Q.ParamByName('resp').Value := Resposta;
-      Q.ParamByName('pedido').AsInteger := FPedido;
-      Q.ExecSQL;
-      C.Commit;
-    except
-      C.Rollback;
-      raise;
-    end;
-    FEstado := Estado;
-  finally
-    Q.Free;
-  end;
+  Nota.Pedido := FPedido;
+  Nota.Emitente := FEmitente;
+  Nota.Serie := FSerie;
+  Nota.Numero := FNumero;
+  Nota.Estado := FEstado;
+  Nota.Chave := FChave;
+  RegistrarNota(DataModule2.FDConnection1, Nota, Estado, Codigo, Motivo, Resposta, XML, Chave, Protocolo);
+  FEstado := Estado;
 end;
 
 procedure TfrmFiscal.Operar(Sender: TObject);
@@ -336,7 +273,6 @@ var
   PDF: TACBrNFeDANFeFPDF;
   FiscalConfig: TConfigFiscal;
   Pasta, UF, Serial, Schemas, Justificativa, Texto, Retorno, Novo, Prot, XML: string;
-  Q: TFDQuery;
   Codigo, Inicio: Integer;
 begin
   if Sender=btnTestes then
@@ -416,17 +352,9 @@ begin
     end;
     if Sender=Gerar then
     begin
-      if (FSerie<1) or (FSerie>889) or (Inicio<1) then raise Exception.Create('Confira série e numeração inicial.');
+      if not uNotaFiscal.TNotaFiscal.SerieValida(FSerie) or (Inicio<1) then raise Exception.Create('Confira série e numeração inicial.');
       if FEstado='' then
-      begin
-        Q := Consulta(Format('select coalesce(max(NUMERO),0)+1 from NFE_HOMOLOGACAO where EMITENTE_ID=%d and SERIE=%d',[FEmitente,FSerie]));
-        try
-          FNumero := Q.Fields[0].AsInteger;
-          if FNumero<Inicio then FNumero := Inicio;
-        finally
-          Q.Free;
-        end;
-      end;
+        FNumero := NumeroDisponivel(DataModule2.FDConnection1, FEmitente, FSerie, Inicio);
       if FNumero>999999999 then raise Exception.Create('Número fora da faixa.');
       MontarNota(N,FEmitente,FCliente,FPedido,FSerie,FNumero,UF,FTotal);
       N.NotasFiscais.GerarNFe;
