@@ -1,4 +1,4 @@
-﻿# Integração com Firebird 3 · v2.6.0-dev
+﻿# Integração com Firebird 3 · v2.6.0
 
 ## Preparar o ambiente
 

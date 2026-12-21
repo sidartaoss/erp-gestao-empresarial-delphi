@@ -4,13 +4,13 @@
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.6.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.6.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
 ## Menu principal
 
 ![Menu principal com os cinco botões do painel Fiscal](docs/imagens/menu-central-fiscal.png)
 
-A captura mostra a primeira disposição da v2.6.0-dev. Na barra superior, os quatro novos comandos agora ficam dentro de **Fiscal**. Os botões do painel continuam disponíveis.
+A captura mostra a primeira disposição da v2.6.0. Na barra superior, os quatro novos comandos agora ficam dentro de **Fiscal**. Os botões do painel continuam disponíveis.
 
 Pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para acessar o módulo fiscal, pressione **F8** ou clique em **Gerenciar NF-e** no painel **Fiscal**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
@@ -126,7 +126,7 @@ Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](D
 
 ## NF-e em homologação
 
-### Central fiscal · v2.6.0-dev
+### Central fiscal · v2.6.0
 
 Os quatro atalhos abrem consultas locais. Marque as datas para filtrar pelo dia de emissão do pedido ou, nas rejeições, pelo dia do evento. Os dois limites são inclusivos. **Limpar** remove os filtros.
 
@@ -409,7 +409,7 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**164 de 164 testes aprovados** em duas execuções locais da v2.6.0-dev. O selo estático resume os resultados abaixo. Os oito novos casos unitários verificam as justificativas, o isolamento da simulação e as orientações de rejeição. Os quatro novos casos de integração cobrem filtros, períodos e duplicidade com nota pendente.
+**164 de 164 testes aprovados** em duas execuções locais durante o desenvolvimento da v2.6.0. O selo estático resume os resultados abaixo. Os oito novos casos unitários verificam as justificativas, o isolamento da simulação e as orientações de rejeição. Os quatro novos casos de integração cobrem filtros, períodos e duplicidade com nota pendente.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
