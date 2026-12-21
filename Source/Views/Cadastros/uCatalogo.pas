@@ -93,7 +93,7 @@ type
 
 implementation
 
-uses uProdutoRepository, uDocumentos, uConfirmacao, Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
+uses uProdutoRepository, uTributacaoService, uConfirmacao, Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -362,6 +362,7 @@ end;
 procedure TfrmCatalogo.Persistir;
 var
   Dados: TRegistroCatalogo;
+  Erro: string;
   BR: TFormatSettings;
   DataInicial, DataFinal: TDateTime;
 
@@ -388,15 +389,6 @@ var
   begin
     Result := Trim(E.Text);
     Exigir(Result <> '',E,'Preencha o campo obrigatório.');
-  end;
-
-  procedure Digitos(E: TEdit; Quantidade: Integer);
-  var
-    S: string;
-  begin
-    S := Obrigatorio(E);
-    Exigir(Length(S) = Quantidade,E,Format('Informe %d dígitos.',[Quantidade]));
-    Exigir(SoDigitos(S),E,'Informe apenas dígitos.');
   end;
 
   function DecimalBR(E: TEdit; Limite: Currency): Currency;
@@ -436,12 +428,6 @@ begin
         Dados.Produto.Codigo := UpperCase(Obrigatorio(Codigo));
         Dados.Produto.Descricao := Obrigatorio(Descricao);
         Dados.Produto.GTIN := Trim(GTIN.Text);
-        if Dados.Produto.GTIN<>'' then
-        begin
-          Exigir(Dados.Produto.GTINPermitido,GTIN,'GTIN deve ter 8, 12, 13 ou 14 dígitos.');
-        end;
-        Digitos(NCM,8);
-        if Trim(CEST.Text)<>'' then Digitos(CEST,7);
         Dados.Produto.CEST := Trim(CEST.Text);
         Dados.Produto.NCM := Trim(NCM.Text);
         Escolha(Origem);
@@ -470,16 +456,19 @@ begin
         begin
           DataFinal := LerData(Fim);
           Dados.Regra.Fim := DataFinal;
-          Exigir(Dados.Regra.PeriodoValido,Fim,'O fim deve ser igual ou posterior ao início.');
         end;
-        Digitos(CFOP,4);
         Dados.Regra.CFOP := Trim(CFOP.Text);
-        if CST.Enabled then Digitos(CST,2) else Digitos(CSOSN,3);
         Dados.Regra.CST := Trim(CST.Text);
         Dados.Regra.CSOSN := Trim(CSOSN.Text);
         Dados.Regra.Aliquota := DecimalBR(Aliquota,100);
       end;
   end;
+  Erro := '';
+  case Dados.Tipo of
+    tcProduto: Erro := ErroProduto(Dados.Produto);
+    tcRegra: Erro := ErroRegra(Dados.Regra);
+  end;
+  if Erro <> '' then raise EArgumentException.Create(Erro);
   FID := GravarCatalogo(DataModule2.FDConnection1, Dados);
 end;
 

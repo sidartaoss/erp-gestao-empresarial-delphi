@@ -89,7 +89,7 @@ type
 implementation
 
 uses
-  uPedido, uPedidoRepository, uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
+  uPedidoService, uPedido, uPedidoRepository, uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -301,9 +301,9 @@ begin
   Buscar.Enabled := not Ativo;
   Pedidos.Enabled := not Ativo;
   Novo.Enabled := not Ativo;
-  Editar.Enabled := not Ativo and (FSituacao='RASCUNHO');
-  Confirmar.Enabled := Editar.Enabled and (Length(FLinhas)>0);
-  CancelarPedido.Enabled := not Ativo and (FID>0) and (FSituacao<>'CANCELADO');
+  Editar.Enabled := not Ativo and (FID > 0) and PodeAlterarPedido(FSituacao, 'RASCUNHO', FID, Length(FLinhas));
+  Confirmar.Enabled := not Ativo and PodeAlterarPedido(FSituacao, 'CONFIRMADO', FID, Length(FLinhas));
+  CancelarPedido.Enabled := not Ativo and PodeAlterarPedido(FSituacao, 'CANCELADO', FID, Length(FLinhas));
   De.Enabled := not Ativo;
   Ate.Enabled := not Ativo;
   Limpar.Enabled := not Ativo;
@@ -474,7 +474,6 @@ end;
 procedure TfrmPedidos.AdicionarClick(Sender: TObject);
 var
   Linha: TItemVenda;
-  Soma: Currency;
 begin
   if Produto.ItemIndex<0 then
   begin
@@ -486,10 +485,8 @@ begin
     Linha.Descricao := Produto.Text;
     Linha.Sigla := FSiglas[Produto.ItemIndex];
     Linha.Quantidade := Numero(Qtd,3,999999999.999);
-    if Linha.Quantidade<=0 then raise EArgumentException.Create('Quantidade deve ser maior que zero.');
     Linha.Unitario := Numero(Preco,2,9999999999999.99);
-    Soma := Linha.Subtotal + TPedido.Total(FLinhas, FAlterando);
-    if Soma>9999999999999.99 then raise ERangeError.Create('Total acima do limite.');
+    TotalComItem(FLinhas, Linha, FAlterando);
   except
     on E: Exception do
     begin
@@ -551,6 +548,11 @@ var
   Pedido: TPedido;
   ID: Integer;
 begin
+  if not PodeAlterarPedido(FSituacao, Estado, FID, Length(FLinhas)) then
+  begin
+    ShowMessage('A situação atual do pedido não permite esta operação.');
+    Exit;
+  end;
   Pedido := Default(TPedido);
   Pedido.ID := FID;
   Pedido.Versao := FVersao;
@@ -584,15 +586,12 @@ begin
 end;
 
 procedure TfrmPedidos.SalvarClick(Sender: TObject);
+var
+  Erro: string;
 begin
-  if Cliente.ItemIndex<0 then
-    ShowMessage('Selecione um cliente ativo.')
-  else if (FAlterando>=0) or (Produto.ItemIndex>=0) then
-    ShowMessage('Aplique a alteração ou adicione o produto à lista antes de salvar.')
-  else if Length(FLinhas)=0 then
-    ShowMessage('Inclua pelo menos um item.')
-  else
-    Atualizar('RASCUNHO');
+  Erro := ErroRascunho(Cliente.ItemIndex >= 0, (FAlterando >= 0) or (Produto.ItemIndex >= 0), Length(FLinhas));
+  if Erro <> '' then ShowMessage(Erro)
+  else Atualizar('RASCUNHO');
 end;
 
 procedure TfrmPedidos.DesfazerClick(Sender: TObject);

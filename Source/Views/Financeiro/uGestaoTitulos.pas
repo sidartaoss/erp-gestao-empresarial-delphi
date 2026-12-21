@@ -3,7 +3,7 @@ unit uGestaoTitulos;
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, System.SysUtils, System.UITypes, System.Math, System.Classes, Vcl.Graphics,
+  uFinanceiroService, Winapi.Windows, Winapi.Messages, System.SysUtils, System.UITypes, System.Math, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, FireDAC.Stan.Intf, FireDAC.Stan.Option,
   FireDAC.Stan.Param, FireDAC.Stan.Error, FireDAC.DatS, FireDAC.Phys.Intf,
   FireDAC.DApt.Intf, FireDAC.Stan.Async, FireDAC.DApt, Data.DB,
@@ -46,7 +46,7 @@ type
   private
     FFormato: TFormatSettings;
     procedure ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
-    function Juros: Currency;
+    function ResumoAtual: TResumoTitulo;
     function Moeda(Valor: Currency): string;
   public
     { Public declarations }
@@ -59,7 +59,7 @@ implementation
 
 {$R *.dfm}
 
-uses uTitulo, uFinanceiroRepository, uConfirmacao, uDMConexao, uDocumentos;
+uses uFinanceiroRepository, uConfirmacao, uDMConexao, uDocumentos;
 
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
 begin
@@ -142,15 +142,17 @@ begin
   Result := 'R$ ' + FormatCurr('#,##0.00', Valor, FFormato);
 end;
 
-function TfrmGestaoTitulos.Juros: Currency;
+function TfrmGestaoTitulos.ResumoAtual: TResumoTitulo;
 begin
-  Result := TTitulo.Juros(qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency,
-    qryLancamentos.FieldByName('DATA_VENCIMENTO').AsDateTime, Date);
+  with qryLancamentos do
+    Result := ResumirTitulo(FieldByName('STATUS').AsString, FieldByName('TIPO').AsString,
+      FieldByName('VALOR_ORIGINAL').AsCurrency, FieldByName('VALOR_JUROS').AsCurrency,
+      FieldByName('VALOR_PAGO').AsCurrency, FieldByName('DATA_VENCIMENTO').AsDateTime, Date);
 end;
 
 procedure TfrmGestaoTitulos.dsLancamentosDataChange(Sender: TObject; Field: TField);
 var
-  Original, Acrescimo: Currency;
+  Resumo: TResumoTitulo;
 begin
   btnBaixar.Enabled := False;
   btnValidarBoleto.Enabled := False;
@@ -159,38 +161,31 @@ begin
   valorTotal.Caption := '-';
   lblTotal.Caption := 'Total atualizado';
   if not qryLancamentos.Active or qryLancamentos.IsEmpty then Exit;
-  Original := qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency;
-  valorOriginal.Caption := Moeda(Original);
+  Resumo := ResumoAtual;
+  valorOriginal.Caption := Moeda(qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency);
   if qryLancamentos.FieldByName('STATUS').AsString = 'BAIXADO' then
-  begin
-    lblTotal.Caption := 'Valor pago';
-    valorJuros.Caption := Moeda(qryLancamentos.FieldByName('VALOR_JUROS').AsCurrency);
-    valorTotal.Caption := Moeda(qryLancamentos.FieldByName('VALOR_PAGO').AsCurrency);
-  end
-  else if qryLancamentos.FieldByName('STATUS').AsString = 'ABERTO' then
-  begin
-    Acrescimo := Juros;
-    valorJuros.Caption := Moeda(Acrescimo);
-    valorTotal.Caption := Moeda(Original + Acrescimo);
-    btnBaixar.Enabled := True;
-    btnValidarBoleto.Enabled := qryLancamentos.FieldByName('TIPO').AsString = 'R';
-  end;
+    lblTotal.Caption := 'Valor pago'
+  else if not Resumo.PodeBaixar then Exit;
+  valorJuros.Caption := Moeda(Resumo.Juros);
+  valorTotal.Caption := Moeda(Resumo.Total);
+  btnBaixar.Enabled := Resumo.PodeBaixar;
+  btnValidarBoleto.Enabled := Resumo.PodePrepararBoleto;
 end;
 
 procedure TfrmGestaoTitulos.btnBaixarClick(Sender: TObject);
 var
-  ValorJuros, ValorTotal: Currency;
+  Resumo: TResumoTitulo;
 begin
   if not btnBaixar.Enabled then Exit;
-  ValorJuros := Juros;
-  ValorTotal := qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency + ValorJuros;
+  Resumo := ResumoAtual;
+  if not Resumo.PodeBaixar then Exit;
   if not ConfirmarAcao('Confirmar baixa', Format('Confirmar a baixa de %s (%s) por %s?',
     [qryLancamentos.FieldByName('NUMERO_DOCUMENTO').AsString,
-     qryLancamentos.FieldByName('PESSOA').AsString, Moeda(ValorTotal)])) then Exit;
+     qryLancamentos.FieldByName('PESSOA').AsString, Moeda(Resumo.Total)])) then Exit;
 
   try
     BaixarTitulo(DataModule2.FDConnection1, qryLancamentos.FieldByName('ID').AsInteger,
-      ValorJuros, ValorTotal);
+      Resumo.Juros, Resumo.Total);
   except
     on E: Exception do
     begin

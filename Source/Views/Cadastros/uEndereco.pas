@@ -53,7 +53,7 @@ type
 
 implementation
 
-uses ACBrCEP, uDocumentos, System.UITypes;
+uses uCadastroService, ACBrCEP, uDocumentos, System.UITypes;
 
 {$R *.dfm}
 
@@ -180,15 +180,14 @@ begin
 end;
 
 procedure TfrmEndereco.Aplicar(Sender: TObject);
-const
-  UFs = '|AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO|';
+var
+  Erro, CEPInformado: string;
 begin
-  if (Trim(edCEP.Text) <> '') and ((Length(Codigo) <> 8) or not SoDigitos(Codigo)) then
-    raise EArgumentException.Create('Confira o CEP.');
-  if (Trim(edMunicipio.Text) = '') or (Pos('|' + edUF.Text + '|', UFs) = 0) then
-    raise EArgumentException.Create('Informe o município e uma UF válida.');
-  if (edIBGE.Text <> '') and ((Length(edIBGE.Text) <> 7) or not SoDigitos(edIBGE.Text)) then
-    raise EArgumentException.Create('O código IBGE deve ter sete dígitos.');
+  CEPInformado := Codigo;
+  if (Trim(edCEP.Text) <> '') and (CEPInformado = '') then
+    CEPInformado := edCEP.Text;
+  Erro := ErroEndereco(CEPInformado, edMunicipio.Text, edUF.Text, edIBGE.Text);
+  if Erro <> '' then raise EArgumentException.Create(Erro);
   if Assigned(FConsulta) or espera.Enabled then
   begin
     lblAviso.Caption := 'Aguarde a consulta antes de aplicar o endereço.';

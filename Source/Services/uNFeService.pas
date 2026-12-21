@@ -1,0 +1,73 @@
+﻿unit uNFeService;
+
+interface
+
+uses System.SysUtils;
+
+type
+  TAcoesNFe = record
+    Previa, Gerar, Enviar, Consultar, Exportar, Danfe, Cancelar: Boolean;
+  end;
+
+function AcoesNFe(const Estado: string; Pode, TemXML: Boolean): TAcoesNFe;
+function PodeAssinarNFe(Pronto, Demo: Boolean; const UFConfig, UFEmitente: string): Boolean;
+function JustificativaValida(const Texto: string): Boolean;
+function EstadoCancelamento(Codigo: Integer): string;
+function RetornoAutorizado(Codigo: Integer; const Protocolo, XML: string): Boolean;
+function EstadoRetorno(const Atual: string; Codigo: Integer; const Texto, Protocolo, XML: string; Envio: Boolean): string;
+
+implementation
+
+function AcoesNFe(const Estado: string; Pode, TemXML: Boolean): TAcoesNFe;
+begin
+  Result.Previa := Pode and ((Estado = '') or (Estado = 'REJEITADA'));
+  Result.Gerar := Result.Previa or (Pode and (Estado = 'VALIDADA'));
+  Result.Enviar := Pode and (Estado = 'VALIDADA');
+  Result.Consultar := Pode and ((Estado = 'PENDENTE') or (Estado = 'AUTORIZADA') or (Estado = 'CANCELANDO'));
+  Result.Exportar := TemXML;
+  Result.Danfe := Estado = 'AUTORIZADA';
+  Result.Cancelar := Pode and Result.Danfe;
+end;
+
+function PodeAssinarNFe(Pronto, Demo: Boolean; const UFConfig, UFEmitente: string): Boolean;
+begin
+  Result := Pronto and not Demo and (Length(UFEmitente) = 2) and (UFConfig = UFEmitente);
+end;
+
+function JustificativaValida(const Texto: string): Boolean;
+var
+  N: Integer;
+begin
+  N := Length(Trim(Texto));
+  Result := (N >= 15) and (N <= 255);
+end;
+
+function EstadoCancelamento(Codigo: Integer): string;
+begin
+  if (Codigo = 135) or (Codigo = 155) then Result := 'CANCELADA'
+  else Result := 'CANCELANDO';
+end;
+
+function RetornoAutorizado(Codigo: Integer; const Protocolo, XML: string): Boolean;
+begin
+  Result := ((Codigo = 100) or (Codigo = 150)) and (Trim(Protocolo) <> '') and
+    (Pos('nfeProc', XML) > 0);
+end;
+
+function EstadoRetorno(const Atual: string; Codigo: Integer; const Texto, Protocolo, XML: string; Envio: Boolean): string;
+begin
+  Result := Atual;
+  case Codigo of
+    100, 150:
+      if RetornoAutorizado(Codigo, Protocolo, XML) then
+        Result := 'AUTORIZADA';
+    101, 151: Result := 'CANCELADA';
+    // Retornos que precisam de conciliação preservam o estado anterior.
+    204, 539, 205, 206, 217, 218, 301, 302, 303: Exit;
+  else
+    if Envio and (Codigo >= 200) and (Codigo < 1000) and
+      (Pos('REJEI', UpperCase(Texto)) > 0) then Result := 'REJEITADA';
+  end;
+end;
+
+end.

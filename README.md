@@ -1,10 +1,10 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 70 testes aprovados](https://img.shields.io/badge/DUnitX-70%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 110 testes aprovados](https://img.shields.io/badge/DUnitX-110%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
 
-**v2.2.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
+**v2.3.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
 
 ## Menu principal
 
@@ -372,9 +372,18 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32 bits. A suíte inclui 25 novos testes dos modelos e 7 dos filtros de consultas. O console registrou zero falhas, erros, casos ignorados ou vazamentos. O selo é estático e reflete essa execução.
+Na execução local da v2.3.0, o DUnitX registrou **110 testes aprovados** em 110 encontrados, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 40 novos casos exercitam as regras da [camada Services](Source/Services) em memória. O selo é estático e reflete essa execução.
+
+![Resultado do DUnitX com 110 testes encontrados e 110 aprovados](docs/imagens/testes-dunitx-110.png)
+
+<details>
+<summary>Execução da v2.2.0 com 70 testes aprovados</summary>
+
+Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32 bits. A suíte inclui 25 novos testes dos modelos e 7 dos filtros de consultas. O console registrou zero falhas, erros, casos ignorados ou vazamentos.
 
 ![DUnitX no Windows 32 bits com 70 testes encontrados e 70 aprovados](docs/imagens/testes-dunitx-70.png)
+
+</details>
 
 <details>
 <summary>Resultado histórico da v2.1.0 — 38 testes aprovados</summary>
@@ -395,12 +404,13 @@ Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32
 | [Fiscal](Tests/TestFiscal.pas) | 8 | Formato de CEP e IBGE, correspondência da UF, produto inativo e conferência do total até o centavo |
 | [Modelos](Tests/TestModels.pas) | 25 | Documentos por tipo de pessoa, controle de endereços, GTIN, vigência, período, total, juros e numeração de NF-e |
 | [Repositórios](Tests/TestRepositories.pas) | 7 | Filtros opcionais, parâmetros de busca, limites de emissão e ordenação de catálogo sem abrir o Firebird |
+| [Serviços](Tests/TestServices.pas) | 40 | Cadastros (7), tributação (8), pedidos (10), financeiro (5) e NF-e (10) |
 
 A taxa de aprovação mede os casos executados. A cobertura de linhas de código não foi medida.
 
 ### Como executar
 
-Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 70 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 110 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
 
 A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
 

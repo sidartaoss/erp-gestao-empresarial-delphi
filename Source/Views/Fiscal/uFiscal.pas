@@ -52,7 +52,7 @@ type
 
 implementation
 
-uses uNotaFiscal, uFiscalRepository, uConfiguracao, System.IOUtils,
+uses uNFeService, uNotaFiscal, uFiscalRepository, uConfiguracao, System.IOUtils,
   Vcl.Dialogs, ACBrNFe, ACBrNFeNotasFiscais, ACBrNFeDANFeFPDF,
   ACBrDFeSSL, ACBrDFe.Conversao, ACBrNFe.Conversao, pcnConversao,
   pcnConversaoNFe, uDMConexao, uConfirmacao, uGerarNFe, uPreviaXML, uTesteFiscal;
@@ -103,6 +103,7 @@ procedure TfrmFiscal.Exibir(Sender: TObject);
 var
   Q: TFDQuery;
   Pode: Boolean;
+  Acoes: TAcoesNFe;
 begin
   if FAtualizando or (csDestroying in ComponentState) then Exit;
   Detalhes.Clear;
@@ -165,13 +166,14 @@ begin
   else if (FEstado='REJEITADA') or (FEstado='CANCELADA') then Situacao.Font.Color := clMaroon
   else Situacao.Font.Color := $00006DA6;
   if Detalhes.Lines.Count=0 then Detalhes.Lines.Add('Nenhuma transmissão registrada para este pedido.');
-  Previa.Enabled := Pode and ((FEstado='') or (FEstado='REJEITADA'));
-  Gerar.Enabled := Pode and ((FEstado='') or (FEstado='REJEITADA') or (FEstado='VALIDADA'));
-  Enviar.Enabled := Pode and (FEstado='VALIDADA');
-  Consultar.Enabled := Pode and ((FEstado='PENDENTE') or (FEstado='AUTORIZADA') or (FEstado='CANCELANDO'));
-  Exportar.Enabled := FXML<>'';
-  Danfe.Enabled := FEstado='AUTORIZADA';
-  Cancelar.Enabled := Pode and (FEstado='AUTORIZADA');
+  Acoes := AcoesNFe(FEstado, Pode, FXML <> '');
+  Previa.Enabled := Acoes.Previa;
+  Gerar.Enabled := Acoes.Gerar;
+  Enviar.Enabled := Acoes.Enviar;
+  Consultar.Enabled := Acoes.Consultar;
+  Exportar.Enabled := Acoes.Exportar;
+  Danfe.Enabled := Acoes.Danfe;
+  Cancelar.Enabled := Acoes.Cancelar;
   Conferir;
 end;
 
@@ -233,7 +235,8 @@ begin
     finally
       N.Free;
     end;
-    Gerar.Enabled := Pronto and not FDemo and (UFConfig=FUF);
+    Gerar.Enabled := PodeAssinarNFe(Pronto, FDemo, UFConfig, FUF);
+    Enviar.Enabled := Enviar.Enabled and Gerar.Enabled;
     Requisitos.Font.Color := clGreen;
     Requisitos.Caption := 'Cadastros, itens e regra fiscal conferidos. Venda interna em '+FUF+'.';
     if FDemo then Requisitos.Caption := 'Demonstração   |   Dados conferidos. Somente prévia local, sem assinatura ou envio.'
@@ -248,6 +251,7 @@ begin
       Requisitos.Caption := E.Message;
       Previa.Enabled := False;
       Gerar.Enabled := False;
+      Enviar.Enabled := False;
     end;
   end;
 end;
@@ -272,7 +276,7 @@ var
   N: TACBrNFe;
   PDF: TACBrNFeDANFeFPDF;
   FiscalConfig: TConfigFiscal;
-  Pasta, UF, Serial, Schemas, Justificativa, Texto, Retorno, Novo, Prot, XML: string;
+  Pasta, UF, Serial, Schemas, Justificativa, Texto, Retorno, Novo, Prot, XML, XMLProcessado: string;
   Codigo, Inicio: Integer;
 begin
   if Sender=btnTestes then
@@ -386,7 +390,7 @@ begin
       Justificativa := '';
       if not InputQuery('Cancelamento de NF-e','Justificativa (15 a 255 caracteres)',Justificativa) then Exit;
       Justificativa := Trim(Justificativa);
-      if (Length(Justificativa)<15) or (Length(Justificativa)>255) then
+      if not JustificativaValida(Justificativa) then
         raise Exception.Create('Informe de 15 a 255 caracteres.');
       if not ConfirmarAcao('Cancelar NF-e','Enviar cancelamento à SEFAZ de homologação? '+FChave) then Exit;
       Registrar('CANCELANDO',0,Justificativa,'',XML,FChave,Prot);
@@ -404,8 +408,7 @@ begin
         Texto := xMotivo+'  '+nProt;
       end;
       Retorno := N.WebServices.EnvEvento.RetornoWS;
-      Novo := 'CANCELANDO';
-      if (Codigo=135) or (Codigo=155) then Novo := 'CANCELADA';
+      Novo := EstadoCancelamento(Codigo);
     end
     else
     begin
@@ -444,20 +447,11 @@ begin
         if (Codigo=100) or (Codigo=150) then Prot := N.WebServices.Consulta.Protocolo;
       end
       else Exit;
-      Novo := FEstado;
-      case Codigo of
-        100,150:
-          if (Prot<>'') and (Pos('nfeProc',N.NotasFiscais.Items[0].XMLOriginal)>0) then
-          begin
-            Novo := 'AUTORIZADA';
-            XML := N.NotasFiscais.Items[0].XMLOriginal;
-          end;
-        101,151: Novo := 'CANCELADA';
-        204,539,205,206,217,218,301,302,303: ; // Exigem conciliação.
-      else
-        if (Sender=Enviar) and (Codigo>=200) and (Codigo<1000) and
-          (Pos('REJEI',UpperCase(Texto))>0) then Novo := 'REJEITADA';
-      end;
+      XMLProcessado := '';
+      if (Codigo = 100) or (Codigo = 150) then
+        XMLProcessado := N.NotasFiscais.Items[0].XMLOriginal;
+      Novo := EstadoRetorno(FEstado, Codigo, Texto, Prot, XMLProcessado, Sender = Enviar);
+      if RetornoAutorizado(Codigo, Prot, XMLProcessado) then XML := XMLProcessado;
     end;
     if Codigo=0 then raise Exception.Create('Sem retorno individual da SEFAZ.');
     Registrar(Novo,Codigo,Texto,Retorno,XML,FChave,Prot);

@@ -71,7 +71,6 @@ type
     function EditarEndereco(E: TEndereco): Boolean;
     procedure Listar(Indice: Integer);
     procedure ModoEdicao(Editar: Boolean);
-    procedure Validar;
     procedure Atualizar(ID: Integer);
     procedure Gravar(AlterarSituacao: Boolean);
   public
@@ -80,7 +79,7 @@ type
 
 implementation
 
-uses uPessoaRepository, uEnderecoRepository, uConfirmacao, uEndereco, uDMConexao, uDocumentos, System.UITypes;
+uses uPessoaRepository, uEnderecoRepository, uConfirmacao, uEndereco, uDMConexao, uCadastroService, System.UITypes;
 
 {$R *.dfm}
 
@@ -288,28 +287,11 @@ begin
   Listar(0);
 end;
 
-procedure TfrmCadastro.Validar;
-var
-  Pessoa: TPessoa;
-  procedure Falha(Campo: TEdit; const Mensagem: string);
-  begin
-    Campo.SetFocus;
-    raise EArgumentException.Create(Mensagem);
-  end;
-
-begin
-  if Trim(edNome.Text) = '' then Falha(edNome, 'Informe o nome ou a razão social.');
-  Pessoa.Tipo := FTipo;
-  Pessoa.Documento := edDoc.Text;
-  if not Pessoa.AceitaDocumento then
-    Falha(edDoc, 'Confira o documento. Empresas exigem CNPJ. Clientes e fornecedores aceitam CPF ou CNPJ.');
-  edDoc.Text := NormalizarDocumento(edDoc.Text);
-end;
-
 procedure TfrmCadastro.Gravar(AlterarSituacao: Boolean);
 var
   Pessoa: TPessoa;
   ID: Integer;
+  Erro: string;
 begin
   Pessoa := Default(TPessoa);
   Pessoa.Tipo := FTipo;
@@ -324,6 +306,16 @@ begin
   Pessoa.IE := edIE.Text;
   Pessoa.Telefone := edTelefone.Text;
   Pessoa.Email := edEmail.Text;
+  if not AlterarSituacao then
+  begin
+    Erro := PrepararPessoa(Pessoa);
+    if Erro <> '' then
+    begin
+      if Pessoa.Nome = '' then edNome.SetFocus else edDoc.SetFocus;
+      raise EArgumentException.Create(Erro);
+    end;
+    edDoc.Text := Pessoa.Documento;
+  end;
   ID := GravarPessoa(DataModule2.FDConnection1, Pessoa, FEnderecos, AlterarSituacao);
   FNovo := False;
   ModoEdicao(False);
@@ -338,7 +330,6 @@ end;
 
 procedure TfrmCadastro.SalvarClick(Sender: TObject);
 begin
-  Validar;
   Gravar(False);
 end;
 
