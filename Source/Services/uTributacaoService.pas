@@ -2,10 +2,23 @@
 
 interface
 
-uses uProduto, uDocumentos;
+uses uContratosGravacao, System.SysUtils, uProduto, uDocumentos;
 
 function ErroProduto(const Produto: TProduto): string;
 function ErroRegra(const Regra: TRegraTributaria): string;
+
+type
+  ITributacaoService = interface
+    function GravarCatalogo(const Dados: TRegistroCatalogo): Integer;
+  end;
+
+  TTributacaoService = class(TInterfacedObject, ITributacaoService)
+  private
+    FRepositorio: IProdutoRepository;
+  public
+    constructor Create(const Repositorio: IProdutoRepository);
+    function GravarCatalogo(const Dados: TRegistroCatalogo): Integer;
+  end;
 
 implementation
 
@@ -36,6 +49,28 @@ begin
   else Exit('Selecione o regime tributário.');
   if (Regra.Aliquota < 0) or (Regra.Aliquota > 100) then Exit('Informe uma alíquota entre 0 e 100.');
   Result := '';
+end;
+
+constructor TTributacaoService.Create(const Repositorio: IProdutoRepository);
+begin
+  inherited Create;
+  if Repositorio = nil then raise EArgumentNilException.Create('Repositorio');
+  FRepositorio := Repositorio;
+end;
+
+function TTributacaoService.GravarCatalogo(const Dados: TRegistroCatalogo): Integer;
+var
+  Erro: string;
+begin
+  case Dados.Tipo of
+    tcProduto: Erro := ErroProduto(Dados.Produto);
+    tcRegra: Erro := ErroRegra(Dados.Regra);
+    tcUnidade, tcGrupo: Erro := '';
+  else
+    raise EArgumentException.Create('Tipo de cadastro inválido.');
+  end;
+  if Erro <> '' then raise EArgumentException.Create(Erro);
+  Result := FRepositorio.GravarCatalogo(Dados);
 end;
 
 end.

@@ -1,10 +1,10 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 110 testes aprovados](https://img.shields.io/badge/DUnitX-110%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 134 testes aprovados](https://img.shields.io/badge/DUnitX-134%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
 
-**v2.3.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
+**v2.4.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
 
 ## Menu principal
 
@@ -372,9 +372,20 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-Na execução local da v2.3.0, o DUnitX registrou **110 testes aprovados** em 110 encontrados, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 40 novos casos exercitam as regras da [camada Services](Source/Services) em memória. O selo é estático e reflete essa execução.
+Na execução local da v2.4.0-dev, o DUnitX registrou **134 testes aprovados de 134**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 novos casos verificam como os serviços interagem com repositórios simulados. O selo é estático e reflete essa execução.
+
+![DUnitX com 134 testes encontrados e 134 aprovados](docs/imagens/testes-dunitx-134.png)
+
+Consulte o [exemplo de injeção de dependências](docs/arquitetura.md#injeção-de-dependências) para comparar a gravação de um pedido na aplicação e nos testes.
+
+<details>
+<summary>Execução da v2.3.0 com 110 testes aprovados</summary>
+
+Na execução local da v2.3.0, o DUnitX registrou **110 testes aprovados** em 110 encontrados, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 40 novos casos exercitam as regras da [camada Services](Source/Services) em memória.
 
 ![Resultado do DUnitX com 110 testes encontrados e 110 aprovados](docs/imagens/testes-dunitx-110.png)
+
+</details>
 
 <details>
 <summary>Execução da v2.2.0 com 70 testes aprovados</summary>
@@ -405,12 +416,13 @@ Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32
 | [Modelos](Tests/TestModels.pas) | 25 | Documentos por tipo de pessoa, controle de endereços, GTIN, vigência, período, total, juros e numeração de NF-e |
 | [Repositórios](Tests/TestRepositories.pas) | 7 | Filtros opcionais, parâmetros de busca, limites de emissão e ordenação de catálogo sem abrir o Firebird |
 | [Serviços](Tests/TestServices.pas) | 40 | Cadastros (7), tributação (8), pedidos (10), financeiro (5) e NF-e (10) |
+| [Injeção de dependências](Tests/TestInjecao.pas) | 24 | Pessoa (4), catálogo (4), pedidos (7), financeiro (3), NF-e (5) e dependência ausente (1) |
 
 A taxa de aprovação mede os casos executados. A cobertura de linhas de código não foi medida.
 
 ### Como executar
 
-Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 110 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 134 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
 
 A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
 

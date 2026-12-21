@@ -2,7 +2,7 @@
 
 interface
 
-uses System.Classes, System.SysUtils, Vcl.Forms, Vcl.StdCtrls, Vcl.Controls,
+uses uNFeService, System.Classes, System.SysUtils, Vcl.Forms, Vcl.StdCtrls, Vcl.Controls,
   FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Param,
   FireDAC.Stan.Error, FireDAC.DatS, FireDAC.Phys.Intf, FireDAC.DApt.Intf,
   FireDAC.Stan.Async, FireDAC.DApt, Data.DB, Vcl.Grids, Vcl.DBGrids,
@@ -38,6 +38,8 @@ type
     procedure Recarregar(Sender: TObject);
     procedure Exibir(Sender: TObject);
     procedure Executar(Sender: TObject);
+  public
+    Servico: INFeService;
   private
     FAtualizando, FDemo: Boolean;
     FUF: string;
@@ -52,7 +54,7 @@ type
 
 implementation
 
-uses uNFeService, uNotaFiscal, uFiscalRepository, uConfiguracao, System.IOUtils,
+uses uNotaFiscal, uFiscalRepository, uConfiguracao, System.IOUtils,
   Vcl.Dialogs, ACBrNFe, ACBrNFeNotasFiscais, ACBrNFeDANFeFPDF,
   ACBrDFeSSL, ACBrDFe.Conversao, ACBrNFe.Conversao, pcnConversao,
   pcnConversaoNFe, uDMConexao, uConfirmacao, uGerarNFe, uPreviaXML, uTesteFiscal;
@@ -267,7 +269,7 @@ begin
   Nota.Numero := FNumero;
   Nota.Estado := FEstado;
   Nota.Chave := FChave;
-  RegistrarNota(DataModule2.FDConnection1, Nota, Estado, Codigo, Motivo, Resposta, XML, Chave, Protocolo);
+  Servico.RegistrarNota(Nota, Estado, Codigo, Motivo, Resposta, XML, Chave, Protocolo);
   FEstado := Estado;
 end;
 

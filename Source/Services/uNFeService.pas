@@ -2,7 +2,7 @@
 
 interface
 
-uses System.SysUtils;
+uses uContratosGravacao, uNotaFiscal, System.SysUtils;
 
 type
   TAcoesNFe = record
@@ -15,6 +15,19 @@ function JustificativaValida(const Texto: string): Boolean;
 function EstadoCancelamento(Codigo: Integer): string;
 function RetornoAutorizado(Codigo: Integer; const Protocolo, XML: string): Boolean;
 function EstadoRetorno(const Atual: string; Codigo: Integer; const Texto, Protocolo, XML: string; Envio: Boolean): string;
+
+type
+  INFeService = interface
+    procedure RegistrarNota(const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);
+  end;
+
+  TNFeService = class(TInterfacedObject, INFeService)
+  private
+    FRepositorio: IFiscalRepository;
+  public
+    constructor Create(const Repositorio: IFiscalRepository);
+    procedure RegistrarNota(const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);
+  end;
 
 implementation
 
@@ -68,6 +81,22 @@ begin
     if Envio and (Codigo >= 200) and (Codigo < 1000) and
       (Pos('REJEI', UpperCase(Texto)) > 0) then Result := 'REJEITADA';
   end;
+end;
+
+constructor TNFeService.Create(const Repositorio: IFiscalRepository);
+begin
+  inherited Create;
+  if Repositorio = nil then raise EArgumentNilException.Create('Repositorio');
+  FRepositorio := Repositorio;
+end;
+
+procedure TNFeService.RegistrarNota(const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);
+begin
+  if (Nota.Pedido <= 0) or (Nota.Emitente <= 0) or (Trim(Estado) = '') then
+    raise EArgumentException.Create('Confira pedido, emitente e situação da nota.');
+  if (Estado = 'AUTORIZADA') and ((Trim(Protocolo) = '') or (Trim(XML) = '')) then
+    raise EArgumentException.Create('Autorização exige protocolo e XML.');
+  FRepositorio.RegistrarNota(Nota, Estado, Codigo, Motivo, Resposta, XML, Chave, Protocolo);
 end;
 
 end.

@@ -18,6 +18,8 @@ uses
   uPedidoRepository in 'Repositories\uPedidoRepository.pas',
   uPessoaRepository in 'Repositories\uPessoaRepository.pas',
   uProdutoRepository in 'Repositories\uProdutoRepository.pas',
+  uContratosGravacao in 'Contracts\uContratosGravacao.pas',
+  uGravacaoFireDAC in 'Repositories\uGravacaoFireDAC.pas',
   uCadastroService in 'Services\uCadastroService.pas',
   uFinanceiroService in 'Services\uFinanceiroService.pas',
   uNFeService in 'Services\uNFeService.pas',

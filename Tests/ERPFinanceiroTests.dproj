@@ -115,11 +115,13 @@
         <DCCReference Include="..\Source\Repositories\uPedidoRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uPessoaRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uProdutoRepository.pas"/>
+        <DCCReference Include="..\Source\Contracts\uContratosGravacao.pas"/>
         <DCCReference Include="..\Source\Services\uCadastroService.pas"/>
         <DCCReference Include="..\Source\Services\uFinanceiroService.pas"/>
         <DCCReference Include="..\Source\Services\uNFeService.pas"/>
         <DCCReference Include="..\Source\Services\uPedidoService.pas"/>
         <DCCReference Include="..\Source\Services\uTributacaoService.pas"/>
+        <DCCReference Include="TestInjecao.pas"/>
         <DCCReference Include="TestServices.pas"/>
         <DCCReference Include="TestModels.pas"/>
         <DCCReference Include="TestRepositories.pas"/>

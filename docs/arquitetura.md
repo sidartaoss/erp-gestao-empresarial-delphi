@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.3.0
+# Arquitetura do ERP · v2.4.0-dev
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -13,6 +13,7 @@ ERP_FB_DATABASE tem prioridade sobre Database. Sem ambos, o ERP usa Data/ERP_FIN
 | Diretório em Source | Responsabilidade atual |
 | --- | --- |
 | Core | Configuração e conexão FireDAC |
+| Contracts | Interfaces de gravação por domínio |
 | Models | Pessoas, endereços, produtos, tributação, títulos, pedidos, itens e notas fiscais |
 | Services | Validações, cálculos e mudanças de situação |
 | Repositories | Consultas parametrizadas, gravações e transações FireDAC |
@@ -23,6 +24,34 @@ ERP_FB_DATABASE tem prioridade sobre Database. Sem ambos, o ERP usa Data/ERP_FIN
 | Views/Financeiro | Gestão de títulos em uGestaoTitulos, antes uFrmPrincipal |
 | Views/Comercial | Pedidos de venda |
 | Views/Fiscal | Emissão, prévia XML e histórico de testes locais |
+
+## Injeção de dependências
+
+O [menu](../Source/Views/Principal/uMenuPrincipal.pas) cria cada serviço antes de abrir a tela modal. O serviço recebe pelo construtor uma das cinco [interfaces de gravação](../Source/Contracts/uContratosGravacao.pas). A tela guarda uma interface de serviço. O Delphi libera os objetos por contagem de referências e o DataModule mantém a propriedade da conexão.
+
+### Exemplo de pedido
+
+~~~pascal
+// Composição no menu
+Tela.Servico := TPedidoService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
+
+// A tela envia os dados ao serviço
+ID := Servico.GravarPedido(Pedido, FSituacao, Estado);
+~~~
+
+O [serviço de pedidos](../Source/Services/uPedidoService.pas) verifica a transição de situação. Para um rascunho, confere cliente, itens, quantidades, preços e limite do total. Só então chama IPedidoRepository.GravarPedido. O [adaptador FireDAC](../Source/Repositories/uGravacaoFireDAC.pas) delega ao repositório que já controla SQL, versão e transação.
+
+Nos [testes](../Tests/TestInjecao.pas), Vendas recebe TPedidoService.Create(Mock). Cada teste começa com um novo mock. Um pedido válido deve gerar uma chamada e devolver o ID simulado 42. Um pedido sem cliente deve gerar uma exceção antes da primeira chamada. Se o mock falhar, o serviço deve propagar a falha sem repetir a gravação.
+
+### Como aplicar SOLID ao alterar o código
+
+- **Responsabilidade única (S)** — deixe a interação na tela, a decisão no serviço e a transação no repositório.
+- **Aberto/fechado (O)** — para usar outro mecanismo de gravação, implemente o contrato e altere a composição no menu.
+- **Substituição (L)** — preserve os argumentos, resultados e a propagação de falhas ao trocar uma implementação. O mock cobre o contrato exercitado pelos testes. Concorrência e rollback precisam de testes no banco.
+- **Segregação de interfaces (I)** — o serviço de pedidos recebe somente IPedidoRepository, mesmo quando o adaptador implementa os cinco contratos.
+- **Inversão de dependência (D)** — mantenha FireDAC e as unidades concretas de persistência fora dos serviços.
+
+A mudança cobre gravação de pessoas com endereços, catálogo, pedidos, baixa de títulos e registro de notas. As consultas das grades, o histórico de simulações e as chamadas do ACBr seguem no fluxo existente.
 
 ## Fluxo de dados
 
@@ -41,7 +70,7 @@ A gravação de pessoa e endereços usa uma única transação. Ao confirmar ou 
 
 ## Regras de negócio
 
-As telas coletam os dados e consultam os serviços antes de solicitar a gravação aos repositórios. Os serviços operam em memória, sem abrir conexão, manipular controles VCL ou transmitir documentos.
+As telas coletam os dados e consultam os serviços antes de solicitar a gravação aos repositórios. Os serviços validam em memória e delegam a gravação ao contrato recebido. Não abrem conexões, manipulam controles VCL ou transmitem documentos.
 
 | Serviço | Decisões |
 | --- | --- |

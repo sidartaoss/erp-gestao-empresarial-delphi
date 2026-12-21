@@ -3,7 +3,7 @@
 interface
 
 uses
-  uItemVenda, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
+  uPedidoService, uItemVenda, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
   Vcl.ComCtrls, Vcl.Graphics, FireDAC.Comp.Client;
 
 type
@@ -66,6 +66,8 @@ type
     procedure LimparClick(Sender: TObject);
     procedure PintarSituacao(Sender: TCustomListView; Item: TListItem;
       SubItem: Integer; State: TCustomDrawState; var DefaultDraw: Boolean);
+  public
+    Servico: IPedidoService;
   private
     FID, FVersao, FAlterando: Integer;
     FSituacao: string;
@@ -89,7 +91,7 @@ type
 implementation
 
 uses
-  uPedidoService, uPedido, uPedidoRepository, uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
+  uPedido, uPedidoRepository, uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -556,15 +558,15 @@ begin
   Pedido := Default(TPedido);
   Pedido.ID := FID;
   Pedido.Versao := FVersao;
+  Pedido.Itens := FLinhas;
   if Estado = 'RASCUNHO' then
   begin
     Pedido.ClienteID := Integer(NativeInt(Cliente.Items.Objects[Cliente.ItemIndex]));
     Pedido.Emissao := Emissao.Date;
     Pedido.Observacao := Obs.Text;
-    Pedido.Itens := FLinhas;
   end;
   try
-    ID := GravarPedido(DataModule2.FDConnection1, Pedido, Estado);
+    ID := Servico.GravarPedido(Pedido, FSituacao, Estado);
   except
     on E: Exception do
     begin

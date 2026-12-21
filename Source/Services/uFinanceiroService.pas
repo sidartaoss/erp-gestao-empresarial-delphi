@@ -2,7 +2,7 @@
 
 interface
 
-uses uTitulo;
+uses uContratosGravacao, System.SysUtils, uTitulo;
 
 type
   TResumoTitulo = record
@@ -11,6 +11,19 @@ type
   end;
 
 function ResumirTitulo(const Estado, Operacao: string; Original, JurosPagos, Pago: Currency; Vencimento, Hoje: TDateTime): TResumoTitulo;
+
+type
+  IFinanceiroService = interface
+    procedure BaixarTitulo(ID: Integer; const Resumo: TResumoTitulo);
+  end;
+
+  TFinanceiroService = class(TInterfacedObject, IFinanceiroService)
+  private
+    FRepositorio: IFinanceiroRepository;
+  public
+    constructor Create(const Repositorio: IFinanceiroRepository);
+    procedure BaixarTitulo(ID: Integer; const Resumo: TResumoTitulo);
+  end;
 
 implementation
 
@@ -29,6 +42,20 @@ begin
     Result.Juros := TTitulo.Juros(Original, Vencimento, Hoje);
     Result.Total := Original + Result.Juros;
   end;
+end;
+
+constructor TFinanceiroService.Create(const Repositorio: IFinanceiroRepository);
+begin
+  inherited Create;
+  if Repositorio = nil then raise EArgumentNilException.Create('Repositorio');
+  FRepositorio := Repositorio;
+end;
+
+procedure TFinanceiroService.BaixarTitulo(ID: Integer; const Resumo: TResumoTitulo);
+begin
+  if (ID <= 0) or not Resumo.PodeBaixar then
+    raise EArgumentException.Create('Selecione um título em aberto.');
+  FRepositorio.BaixarTitulo(ID, Resumo.Juros, Resumo.Total);
 end;
 
 end.

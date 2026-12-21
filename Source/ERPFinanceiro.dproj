@@ -141,6 +141,8 @@
         <DCCReference Include="Repositories\uPedidoRepository.pas"/>
         <DCCReference Include="Repositories\uPessoaRepository.pas"/>
         <DCCReference Include="Repositories\uProdutoRepository.pas"/>
+        <DCCReference Include="Contracts\uContratosGravacao.pas"/>
+        <DCCReference Include="Repositories\uGravacaoFireDAC.pas"/>
         <DCCReference Include="Services\uCadastroService.pas"/>
         <DCCReference Include="Services\uFinanceiroService.pas"/>
         <DCCReference Include="Services\uNFeService.pas"/>
