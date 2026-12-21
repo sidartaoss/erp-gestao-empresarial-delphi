@@ -4,7 +4,7 @@
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
 
-**v2.1.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
+**v2.1.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
 
 ## Menu principal
 
