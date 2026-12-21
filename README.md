@@ -4,7 +4,7 @@
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
 
-**v2.5.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
+**v2.5.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
 
 ## Menu principal
 
@@ -381,7 +381,7 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ### Integração com Firebird e DUnitX
 
-A v2.5.0-dev adiciona um [projeto Win64 separado](Tests/ERPIntegracaoFirebird.dproj) com 18 testes de integração. Os 134 testes unitários da suíte Win32 continuam independentes.
+A v2.5.0 adiciona um [projeto Win64 separado](Tests/ERPIntegracaoFirebird.dproj) com 18 testes de integração. Os 134 testes unitários da suíte Win32 continuam independentes.
 
 Cada caso acessa uma cópia descartável do banco de demonstração pelo Firebird 3 embarcado. Duas conexões FireDAC permitem verificar a visibilidade de um commit, o efeito de um rollback e conflitos de versão. A suíte também verifica cadastros, pedidos, baixa financeira e histórico fiscal local.
 
