@@ -43,6 +43,8 @@ type
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure btnBaixarClick(Sender: TObject);
     procedure btnValidarBoletoClick(Sender: TObject);
+  public
+    Servico: IFinanceiroService;
   private
     FFormato: TFormatSettings;
     procedure ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
@@ -184,8 +186,8 @@ begin
      qryLancamentos.FieldByName('PESSOA').AsString, Moeda(Resumo.Total)])) then Exit;
 
   try
-    BaixarTitulo(DataModule2.FDConnection1, qryLancamentos.FieldByName('ID').AsInteger,
-      Resumo.Juros, Resumo.Total);
+    Servico.BaixarTitulo(qryLancamentos.FieldByName('ID').AsInteger,
+      Resumo);
   except
     on E: Exception do
     begin

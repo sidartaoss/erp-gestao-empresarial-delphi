@@ -79,7 +79,8 @@ var
 
 implementation
 
-uses uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal;
+uses uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
+  uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal;
 
 {$R *.dfm}
 
@@ -97,6 +98,7 @@ var
 begin
   Tela := TfrmGestaoTitulos.Create(Self);
   try
+    Tela.Servico := TFinanceiroService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     if Sender = actPagar then
       Tela.cbOperacao.ItemIndex := 1
     else if (Sender = actReceber) or (Sender = actBoleto) then
@@ -117,6 +119,7 @@ var
 begin
   Tela := TfrmCadastro.Create(Self);
   try
+    Tela.Servico := TCadastroService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     if (Sender = btnCadastro0) or (Sender = miCadastros0) then
       Tela.Preparar(tcEmpresa)
     else if (Sender = btnCadastro1) or (Sender = miCadastros1) then
@@ -135,6 +138,7 @@ var
 begin
   Tela := TfrmCatalogo.Create(Self);
   try
+    Tela.Servico := TTributacaoService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     if (Sender = btnCadastro3) or (Sender = miCadastros3) then
       Tela.Preparar(tcProduto)
     else if Sender = miUnidades then
@@ -155,6 +159,7 @@ var
 begin
   Tela := TfrmPedidos.Create(Self);
   try
+    Tela.Servico := TPedidoService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     Tela.ShowModal;
   finally
     Tela.Free;
@@ -167,6 +172,7 @@ var
 begin
   Tela := TfrmFiscal.Create(Self);
   try
+    Tela.Servico := TNFeService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     Tela.ShowModal;
   finally
     Tela.Free;

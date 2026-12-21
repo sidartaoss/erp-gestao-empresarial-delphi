@@ -2,10 +2,23 @@
 
 interface
 
-uses System.SysUtils, uPessoa, uDocumentos;
+uses uContratosGravacao, uEnderecos, System.SysUtils, uPessoa, uDocumentos;
 
 function PrepararPessoa(var Pessoa: TPessoa): string;
 function ErroEndereco(const CEP, Municipio, UF, IBGE: string): string;
+
+type
+  ICadastroService = interface
+    function GravarPessoa(var Pessoa: TPessoa; Enderecos: TEnderecos; Alterar: Boolean): Integer;
+  end;
+
+  TCadastroService = class(TInterfacedObject, ICadastroService)
+  private
+    FRepositorio: IPessoaRepository;
+  public
+    constructor Create(const Repositorio: IPessoaRepository);
+    function GravarPessoa(var Pessoa: TPessoa; Enderecos: TEnderecos; Alterar: Boolean): Integer;
+  end;
 
 implementation
 
@@ -30,6 +43,29 @@ begin
   if (IBGE <> '') and ((Length(IBGE) <> 7) or not SoDigitos(IBGE)) then
     Exit('O código IBGE deve ter sete dígitos.');
   Result := '';
+end;
+
+constructor TCadastroService.Create(const Repositorio: IPessoaRepository);
+begin
+  inherited Create;
+  if Repositorio = nil then raise EArgumentNilException.Create('Repositorio');
+  FRepositorio := Repositorio;
+end;
+
+function TCadastroService.GravarPessoa(var Pessoa: TPessoa; Enderecos: TEnderecos; Alterar: Boolean): Integer;
+var
+  Erro: string;
+begin
+  if Alterar then
+  begin
+    if Pessoa.ID <= 0 then raise EArgumentException.Create('Selecione uma pessoa.');
+  end
+  else
+  begin
+    Erro := PrepararPessoa(Pessoa);
+    if Erro <> '' then raise EArgumentException.Create(Erro);
+  end;
+  Result := FRepositorio.GravarPessoa(Pessoa, Enderecos, Alterar);
 end;
 
 end.

@@ -3,7 +3,7 @@
 interface
 
 uses
-  uProduto, System.Classes, System.SysUtils, Data.DB, FireDAC.Comp.Client,
+  uTributacaoService, uProduto, System.Classes, System.SysUtils, Data.DB, FireDAC.Comp.Client,
   Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Grids, Vcl.DBGrids;
 
 type
@@ -79,6 +79,8 @@ type
     procedure Desfazer(Sender: TObject);
     procedure Encerrar(Sender: TObject);
     procedure MudarRegime(Sender: TObject);
+  public
+    Servico: ITributacaoService;
   private
     FLista: TFDQuery;
     FTipo: TTipoCatalogo;
@@ -93,7 +95,7 @@ type
 
 implementation
 
-uses uProdutoRepository, uTributacaoService, uConfirmacao, Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
+uses uProdutoRepository, uConfirmacao, Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -362,7 +364,6 @@ end;
 procedure TfrmCatalogo.Persistir;
 var
   Dados: TRegistroCatalogo;
-  Erro: string;
   BR: TFormatSettings;
   DataInicial, DataFinal: TDateTime;
 
@@ -463,13 +464,7 @@ begin
         Dados.Regra.Aliquota := DecimalBR(Aliquota,100);
       end;
   end;
-  Erro := '';
-  case Dados.Tipo of
-    tcProduto: Erro := ErroProduto(Dados.Produto);
-    tcRegra: Erro := ErroRegra(Dados.Regra);
-  end;
-  if Erro <> '' then raise EArgumentException.Create(Erro);
-  FID := GravarCatalogo(DataModule2.FDConnection1, Dados);
+  FID := Servico.GravarCatalogo(Dados);
 end;
 
 procedure TfrmCatalogo.Gravar(Sender: TObject);

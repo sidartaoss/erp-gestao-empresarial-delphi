@@ -3,7 +3,7 @@
 interface
 
 uses
-  System.SysUtils, System.Classes, Vcl.Forms, Vcl.Controls, Vcl.Dialogs,
+  uCadastroService, System.SysUtils, System.Classes, Vcl.Forms, Vcl.Controls, Vcl.Dialogs,
   Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Grids, Vcl.DBGrids, Data.DB,
   FireDAC.Comp.Client, FireDAC.Stan.Param, FireDAC.Stan.Intf,
   FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.DatS, FireDAC.Phys.Intf,
@@ -63,6 +63,8 @@ type
     procedure FecharClick(Sender: TObject);
     procedure MudouRegistro(Sender: TObject; Field: TField);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+  public
+    Servico: ICadastroService;
   private
     FEnderecos: TEnderecos;
     FTipo: TTipoCadastro;
@@ -79,7 +81,7 @@ type
 
 implementation
 
-uses uPessoaRepository, uEnderecoRepository, uConfirmacao, uEndereco, uDMConexao, uCadastroService, System.UITypes;
+uses uPessoaRepository, uEnderecoRepository, uConfirmacao, uEndereco, uDMConexao, System.UITypes;
 
 {$R *.dfm}
 
@@ -291,7 +293,6 @@ procedure TfrmCadastro.Gravar(AlterarSituacao: Boolean);
 var
   Pessoa: TPessoa;
   ID: Integer;
-  Erro: string;
 begin
   Pessoa := Default(TPessoa);
   Pessoa.Tipo := FTipo;
@@ -306,17 +307,17 @@ begin
   Pessoa.IE := edIE.Text;
   Pessoa.Telefone := edTelefone.Text;
   Pessoa.Email := edEmail.Text;
-  if not AlterarSituacao then
-  begin
-    Erro := PrepararPessoa(Pessoa);
-    if Erro <> '' then
+  try
+    ID := Servico.GravarPessoa(Pessoa, FEnderecos, AlterarSituacao);
+  except
+    on E: EArgumentException do
     begin
-      if Pessoa.Nome = '' then edNome.SetFocus else edDoc.SetFocus;
-      raise EArgumentException.Create(Erro);
+      if not AlterarSituacao then
+        if Pessoa.Nome = '' then edNome.SetFocus else edDoc.SetFocus;
+      raise;
     end;
-    edDoc.Text := Pessoa.Documento;
   end;
-  ID := GravarPessoa(DataModule2.FDConnection1, Pessoa, FEnderecos, AlterarSituacao);
+  if not AlterarSituacao then edDoc.Text := Pessoa.Documento;
   FNovo := False;
   ModoEdicao(False);
   if not AlterarSituacao then
