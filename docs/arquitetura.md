@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.2.0
+# Arquitetura do ERP · v2.3.0-dev
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -14,6 +14,7 @@ ERP_FB_DATABASE tem prioridade sobre Database. Sem ambos, o ERP usa Data/ERP_FIN
 | --- | --- |
 | Core | Configuração e conexão FireDAC |
 | Models | Pessoas, endereços, produtos, tributação, títulos, pedidos, itens e notas fiscais |
+| Services | Validações, cálculos e mudanças de situação |
 | Repositories | Consultas parametrizadas, gravações e transações FireDAC |
 | Utils | Validação de documentos |
 | Infrastructure/ACBr | Montagem da NF-e |
@@ -37,6 +38,20 @@ As telas coletam e exibem os dados. Os modelos não dependem de FireDAC, VCL ou 
 | [Fiscal](../Source/Repositories/uFiscalRepository.pas) | Dados para ACBr, numeração, registro de NF-e e histórico de testes locais |
 
 A gravação de pessoa e endereços usa uma única transação. Ao confirmar ou cancelar um pedido, o repositório altera a situação sem substituir os itens. O registro da nota e o histórico fiscal também são gravados juntos. O ACBr continua responsável pela montagem do XML.
+
+## Regras de negócio
+
+As telas coletam os dados e consultam os serviços antes de solicitar a gravação aos repositórios. Os serviços operam em memória, sem abrir conexão, manipular controles VCL ou transmitir documentos.
+
+| Serviço | Decisões |
+| --- | --- |
+| [Cadastro](../Source/Services/uCadastroService.pas) | Normalização de nome e documento, validação de CEP, município, UF e código IBGE |
+| [Tributação](../Source/Services/uTributacaoService.pas) | Identificação de produtos, vigência, códigos tributários e alíquota |
+| [Pedidos](../Source/Services/uPedidoService.pas) | Validação de itens e rascunhos, limites de valor, confirmação e cancelamento |
+| [Financeiro](../Source/Services/uFinanceiroService.pas) | Juros, valor atualizado e disponibilidade de baixa e boleto |
+| [NF-e](../Source/Services/uNFeService.pas) | Ações disponíveis, pré-requisitos, cancelamento e interpretação dos retornos |
+
+Ao mudar uma regra, inclua os casos de sucesso e de recusa em [TestServices.pas](../Tests/TestServices.pas). Para conferir a integração, execute também o roteiro manual abaixo.
 
 ## Verificação dos repositórios
 
