@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.4.0
+# Arquitetura do ERP · v2.5.0
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -83,6 +83,8 @@ As telas coletam os dados e consultam os serviços antes de solicitar a gravaç�
 Ao mudar uma regra, inclua os casos de sucesso e de recusa em [TestServices.pas](../Tests/TestServices.pas). Para conferir a integração, execute também o roteiro manual abaixo.
 
 ## Verificação dos repositórios
+
+A [suíte de integração Win64](../Tests/Integracao.md) liga os seis repositórios reais ao Firebird embarcado, sem carregar o DataModule da aplicação. Cada teste opera em uma cópia independente do modelo fechado. A conexão A normalmente grava e B observa o resultado. O caso de concorrência reproduz duas edições com a mesma versão inicial e rejeita a segunda gravação após o primeiro commit.
 
 Os testes DUnitX de consultas verificam as cláusulas e parâmetros gerados em memória. Para testar gravações, use uma cópia descartável da base. Edite dois endereços, troque o principal e confira o resultado após reabrir o cadastro. Salve um produto com GTIN vazio e uma regra sem término. Altere um rascunho, confirme e confira se os itens foram preservados. Faça uma baixa e verifique se o título sai do filtro de abertos. Na prévia fiscal de demonstração, valide a estrutura e reabra o histórico local sem transmitir a nota.
 
