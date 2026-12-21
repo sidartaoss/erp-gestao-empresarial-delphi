@@ -94,7 +94,7 @@ type
 
 implementation
 
-uses uConfirmacao, Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
+uses uRegrasComerciais, uDocumentos, uConfirmacao, Winapi.Windows, Vcl.Dialogs, System.UITypes, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -414,11 +414,10 @@ var
   procedure Digitos(E: TEdit; Quantidade: Integer);
   var
     S: string;
-    D: Char;
   begin
     S := Obrigatorio(E);
     Exigir(Length(S) = Quantidade,E,Format('Informe %d dígitos.',[Quantidade]));
-    for D in S do Exigir(CharInSet(D,['0'..'9']),E,'Informe apenas dígitos.');
+    Exigir(SoDigitos(S),E,'Informe apenas dígitos.');
   end;
 
   function DecimalBR(E: TEdit; Limite: Currency): Currency;
@@ -487,7 +486,7 @@ begin
           Q.ParamByName('DESCRICAO').AsString := Obrigatorio(Descricao);
           if Trim(GTIN.Text)<>'' then
           begin
-            Exigir(Length(Trim(GTIN.Text)) in [8,12,13,14],GTIN,'GTIN deve ter 8, 12, 13 ou 14 dígitos.');
+            Exigir(TamanhoGTINValido(Trim(GTIN.Text)),GTIN,'GTIN deve ter 8, 12, 13 ou 14 dígitos.');
             Digitos(GTIN,Length(Trim(GTIN.Text)));
           end;
           Digitos(NCM,8);
@@ -521,7 +520,7 @@ begin
           else
           begin
             DataFinal := LerData(Fim);
-            Exigir(DataFinal>=DataInicial,Fim,'O fim deve ser igual ou posterior ao início.');
+            Exigir(VigenciaValida(DataInicial, DataFinal),Fim,'O fim deve ser igual ou posterior ao início.');
             Q.ParamByName('FIM').AsDate := DataFinal;
           end;
           Digitos(CFOP,4);

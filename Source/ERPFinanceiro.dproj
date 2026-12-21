@@ -125,33 +125,38 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
-        <DCCReference Include="uDocumentos.pas"/>
-        <DCCReference Include="uEnderecos.pas"/>
-        <DCCReference Include="uEndereco.pas">
+        <DCCReference Include="Core\uConfiguracao.pas"/>
+        <DCCReference Include="Models\uRegrasComerciais.pas"/>
+        <DCCReference Include="Models\uItemVenda.pas"/>
+        <DCCReference Include="Utils\uDocumentos.pas"/>
+        <DCCReference Include="Models\uEnderecos.pas"/>
+        <DCCReference Include="Views\Cadastros\uEndereco.pas">
             <Form>frmEndereco</Form>
         </DCCReference>
-        <DCCReference Include="uConfirmacao.pas"/>
-        <DCCReference Include="uFiscal.pas"><Form>frmFiscal</Form></DCCReference>
-        <DCCReference Include="uTesteFiscal.pas"/>
-        <DCCReference Include="uPreviaXML.pas"/>
-        <DCCReference Include="uGerarNFe.pas"/>
-        <DCCReference Include="uPedidos.pas">
+        <DCCReference Include="Views\Shared\uConfirmacao.pas"/>
+        <DCCReference Include="Views\Fiscal\uFiscal.pas">
+            <Form>frmFiscal</Form>
+        </DCCReference>
+        <DCCReference Include="Views\Fiscal\uTesteFiscal.pas"/>
+        <DCCReference Include="Views\Fiscal\uPreviaXML.pas"/>
+        <DCCReference Include="Infrastructure\ACBr\uGerarNFe.pas"/>
+        <DCCReference Include="Views\Comercial\uPedidos.pas">
             <Form>frmPedidos</Form>
         </DCCReference>
-        <DCCReference Include="uCatalogo.pas">
+        <DCCReference Include="Views\Cadastros\uCatalogo.pas">
             <Form>frmCatalogo</Form>
         </DCCReference>
-        <DCCReference Include="uCadastro.pas">
+        <DCCReference Include="Views\Cadastros\uCadastro.pas">
             <Form>frmCadastro</Form>
         </DCCReference>
-        <DCCReference Include="uMenuPrincipal.pas">
+        <DCCReference Include="Views\Principal\uMenuPrincipal.pas">
             <Form>frmMenuPrincipal</Form>
         </DCCReference>
-        <DCCReference Include="uFrmPrincipal.pas">
+        <DCCReference Include="Views\Financeiro\uGestaoTitulos.pas">
             <Form>frmGestaoTitulos</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="uDMConexao.pas">
+        <DCCReference Include="Core\uDMConexao.pas">
             <Form>DataModule2</Form>
             <FormType>dfm</FormType>
             <DesignClass>TDataModule</DesignClass>

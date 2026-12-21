@@ -3,7 +3,7 @@ param(
     [ValidateSet('Debug', 'Release')][string]$Configuracao = 'Debug'
 )
 $ErrorActionPreference = 'Stop'
-$destino = Join-Path $PSScriptRoot "Win32\$Configuracao"
+$destino = Join-Path (Split-Path -Parent $PSScriptRoot) "Source\Win32\$Configuracao"
 $arquivos = 'libiconv.dll', 'libxml2.dll', 'libxslt.dll', 'libexslt.dll'
 foreach ($nome in $arquivos) {
     $arquivo = Join-Path $Origem $nome

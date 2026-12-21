@@ -19,7 +19,7 @@ type
   private
     { Private declarations }
   public
-    { Public declarations }
+    procedure ConectarFirebird;
   end;
 
 var
@@ -27,8 +27,22 @@ var
 
 implementation
 
+uses uConfiguracao;
+
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
 {$R *.dfm}
+
+procedure TDataModule2.ConectarFirebird;
+var
+  Banco: TConfigFirebird;
+begin
+  Banco := LerFirebird;
+  FDConnection1.LoginPrompt := False;
+  FDConnection1.Params.Database := Banco.Database;
+  FDConnection1.Params.UserName := Banco.Usuario;
+  FDConnection1.Params.Password := Banco.Senha;
+  FDConnection1.Open;
+end;
 
 end.
