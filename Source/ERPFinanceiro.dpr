@@ -27,6 +27,7 @@ uses
   uTributacaoService in 'Services\uTributacaoService.pas',
   uEndereco in 'Views\Cadastros\uEndereco.pas' {frmEndereco},
   uConfirmacao in 'Views\Shared\uConfirmacao.pas',
+  uCentralFiscal in 'Views\Fiscal\uCentralFiscal.pas',
   uFiscal in 'Views\Fiscal\uFiscal.pas' {frmFiscal},
   uTesteFiscal in 'Views\Fiscal\uTesteFiscal.pas',
   uPreviaXML in 'Views\Fiscal\uPreviaXML.pas',

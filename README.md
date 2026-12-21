@@ -1,14 +1,16 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 152 testes aprovados](https://img.shields.io/badge/DUnitX-152%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 164 testes aprovados](https://img.shields.io/badge/DUnitX-164%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
-Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A v2.0.0 inclui o módulo de NF-e em homologação.
+Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.5.0** · [Arquitetura e organização do projeto](docs/arquitetura.md). As capturas das telas do ERP ilustram a v2.0.0.
+**v2.6.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
 ## Menu principal
 
-![Menu principal com Pedidos de venda (F7) e Gerenciar NF-e (F8)](docs/imagens/menu-principal.png)
+![Menu principal com os cinco botões do painel Fiscal](docs/imagens/menu-central-fiscal.png)
+
+A captura mostra a primeira disposição da v2.6.0-dev. Na barra superior, os quatro novos comandos agora ficam dentro de **Fiscal**. Os botões do painel continuam disponíveis.
 
 Pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para acessar o módulo fiscal, pressione **F8** ou clique em **Gerenciar NF-e** no painel **Fiscal**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
@@ -23,6 +25,10 @@ Use os botões ou o menu **Financeiro** para abrir a gestão de títulos. Os ata
 | F6 | Preparar boleto | Recebimentos em aberto |
 | F7 | Pedidos de venda | Pedidos de todas as situações, sem filtro de emissão |
 | F8 | Gerenciar NF-e | Pedidos confirmados e notas de homologação |
+| Ctrl+1 | Consulta de NF-e | Pedido, cliente, número ou chave |
+| Ctrl+2 | Cancelamento | Autorizadas e demonstração local |
+| Ctrl+3 | DANFE | PDF de homologação ou de demonstração |
+| Ctrl+4 | Central de rejeições | Histórico por origem, código e período |
 
 F5 e F6 apenas selecionam os títulos disponíveis. Escolha o documento e use o botão correspondente na janela de gestão para executar a operação.
 
@@ -118,7 +124,38 @@ O script reutiliza a unidade e o grupo. Se já houver produto com o mesmo códig
 
 Em uma cópia de teste recém-migrada, execute [Teste_Produtos_Tributacao.sql](Data/Tests/Teste_Produtos_Tributacao.sql) pelo isql. Confira as nove mensagens de verificação. O script executa rollback dos dados de teste, mas os contadores de identidade podem avançar.
 
-## NF-e em homologação (v2.0.0)
+## NF-e em homologação
+
+### Central fiscal · v2.6.0-dev
+
+Os quatro atalhos abrem consultas locais. Marque as datas para filtrar pelo dia de emissão do pedido ou, nas rejeições, pelo dia do evento. Os dois limites são inclusivos. **Limpar** remove os filtros.
+
+1. Em **Consulta de NF-e**, confira a situação, a chave e o protocolo. Use **Consultar na SEFAZ** para atualizar uma nota elegível em homologação. **Gerenciar NF-e** abre o pedido no fluxo do F8.
+2. Em **Cancelamento**, confira a chave da nota autorizada e informe de 15 a 255 caracteres antes de confirmar. A consulta remota e o cancelamento exigem certificado configurado.
+3. Em **DANFE**, gere o PDF pelo XML autorizado. Para testar sem certificado, use o pedido DEMO do script 11. O PDF de demonstração pode ser reaberto pelo histórico local.
+4. Em **Central de rejeições**, filtre por LOCAL ou HOMOLOGACAO. A situação exibida corresponde ao evento. Uma duplicidade pode manter a nota pendente. Confira a orientação antes de agir.
+
+Para testar sem certificado, use Ctrl+1 no pedido DEMO, abra a prévia e simule 203, 204 ou 539. Confira o evento em Ctrl+4. Em Ctrl+2 a simulação de cancelamento é apenas uma confirmação em tela, sem gravação, alteração do pedido ou transmissão. A central reutiliza as tabelas dos scripts 10 e 12.
+
+#### Consulta de NF-e · Ctrl+1
+
+![Consulta do pedido 3 em modo DEMO com origem local e acesso à prévia XML](docs/imagens/central-consulta-nfe.png)
+
+#### Cancelamento · Ctrl+2
+
+![Pedido de demonstração com a opção Simular cancelamento](docs/imagens/central-cancelamento.png)
+
+#### DANFE · Ctrl+3
+
+![Seleção do pedido para abrir o DANFE de demonstração em PDF](docs/imagens/central-danfe.png)
+
+#### Central de rejeições · Ctrl+4
+
+![Histórico local dos códigos 203, 204 e 539 com detalhes da duplicidade de chave](docs/imagens/central-rejeicoes.png)
+
+A captura é anterior à correção que eliminou a repetição do código e da orientação no painel de detalhes.
+
+### Gerenciamento de NF-e
 
 Abra **Fiscal → Gerenciar NF-e** ou pressione **F8**. A janela é modal e usa ACBrNFe, modelo 55, leiaute 4.00. O ambiente está fixado em homologação.
 
@@ -372,28 +409,28 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**152 de 152 testes aprovados** nas duas execuções locais. O selo é estático e registra a soma dos resultados.
+**164 de 164 testes aprovados** em duas execuções locais da v2.6.0-dev. O selo estático resume os resultados abaixo. Os oito novos casos unitários verificam as justificativas, o isolamento da simulação e as orientações de rejeição. Os quatro novos casos de integração cobrem filtros, períodos e duplicidade com nota pendente.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
-| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 134/134 | 0 | 0 |
-| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 18/18 | 0 | 0 |
+| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 142/142 | 0 | 0 |
+| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 22/22 | 0 | 0 |
 
 ### Integração com Firebird e DUnitX
 
-A v2.5.0 adiciona um [projeto Win64 separado](Tests/ERPIntegracaoFirebird.dproj) com 18 testes de integração. Os 134 testes unitários da suíte Win32 continuam independentes.
+O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 22 testes de integração independentemente da suíte Win32.
 
 Cada caso acessa uma cópia descartável do banco de demonstração pelo Firebird 3 embarcado. Duas conexões FireDAC permitem verificar a visibilidade de um commit, o efeito de um rollback e conflitos de versão. A suíte também verifica cadastros, pedidos, baixa financeira e histórico fiscal local.
 
 Siga o [roteiro de preparação e execução](Tests/Integracao.md). O console apresenta o resultado e o DUnitX gera um relatório XML no formato NUnit.
 
-![DUnitX com duas conexões Firebird verificadas e 18 testes de integração aprovados](docs/imagens/testes-integracao-firebird-18.png)
+![DUnitX com duas conexões Firebird verificadas e 22 testes de integração aprovados](docs/imagens/testes-integracao-firebird-22.png)
 
 ### Testes unitários
 
-Na execução local da suíte Win32, o DUnitX registrou **134 testes aprovados de 134**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
+Na execução local da suíte Win32, o DUnitX registrou **142 testes aprovados de 142**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
 
-![DUnitX com 134 testes encontrados e 134 aprovados](docs/imagens/testes-dunitx-134.png)
+![DUnitX com 142 testes encontrados e 142 aprovados](docs/imagens/testes-dunitx-142.png)
 
 Consulte o [exemplo de injeção de dependências](docs/arquitetura.md#injeção-de-dependências) para comparar a gravação de um pedido na aplicação e nos testes.
 
@@ -434,14 +471,14 @@ Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32
 | [Fiscal](Tests/TestFiscal.pas) | 8 | Formato de CEP e IBGE, correspondência da UF, produto inativo e conferência do total até o centavo |
 | [Modelos](Tests/TestModels.pas) | 25 | Documentos por tipo de pessoa, controle de endereços, GTIN, vigência, período, total, juros e numeração de NF-e |
 | [Repositórios](Tests/TestRepositories.pas) | 7 | Filtros opcionais, parâmetros de busca, limites de emissão e ordenação de catálogo sem abrir o Firebird |
-| [Serviços](Tests/TestServices.pas) | 40 | Cadastros (7), tributação (8), pedidos (10), financeiro (5) e NF-e (10) |
+| [Serviços](Tests/TestServices.pas) | 48 | Cadastros (7), tributação (8), pedidos (10), financeiro (5) e NF-e (18) |
 | [Injeção de dependências](Tests/TestInjecao.pas) | 24 | Pessoa (4), catálogo (4), pedidos (7), financeiro (3), NF-e (5) e dependência ausente (1) |
 
 A taxa de aprovação mede os casos executados. A cobertura de linhas de código não foi medida.
 
 ### Como executar
 
-Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 134 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 142 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
 
 A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
 

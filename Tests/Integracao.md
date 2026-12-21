@@ -1,4 +1,4 @@
-﻿# Integração com Firebird 3 · v2.5.0
+﻿# Integração com Firebird 3 · v2.6.0-dev
 
 ## Preparar o ambiente
 
@@ -18,7 +18,7 @@ O [preparador](PrepararIntegracao.ps1) usa o isql do Firebird 3, oito migraçõe
 
 1. Abra [ERPIntegracaoFirebird.dproj](ERPIntegracaoFirebird.dproj) no Delphi. Selecione **Base / Windows 64-bit**.
 2. Use **Project → Build ERPIntegracaoFirebird** e **Run → Run Without Debugging** (Ctrl+Shift+F9). Alguns testes provocam exceções deliberadas de chave estrangeira ou de versão.
-3. Antes da suíte, confira a mensagem **Base de teste verificada com duas conexoes.** Se a abertura falhar, o executor mostra o caminho e a causa uma única vez e encerra com código 2. Confira 18 casos encontrados e 18 aprovados, sem falhas ou erros. Pressione Enter para fechar. A contagem é o critério esperado, sujeito à execução.
+3. Antes da suíte, confira a mensagem **Base de teste verificada com duas conexoes.** Se a abertura falhar, o executor mostra o caminho e a causa uma única vez e encerra com código 2. Confira 22 casos encontrados e 22 aprovados, sem falhas ou erros. Pressione Enter para fechar. A contagem é o critério esperado, sujeito à execução.
 4. Consulte `Tests\Win64\Base\Integracao-*.xml` no formato NUnit. Em Debug, substitua Base por Debug. Se a inicialização falhar antes de iniciar o DUnitX, consulte o console.
 
 Para repetir a execução depois do Build, na raiz do projeto:
@@ -28,7 +28,7 @@ Para repetir a execução depois do Build, na raiz do projeto:
 $LASTEXITCODE
 ~~~
 
-O código 0 exige os 18 casos aprovados. O código 1 indica falha da suíte ou contagem divergente e 2 indica erro no executor. Ao adicionar testes, atualize a contagem esperada no DPR.
+O código 0 exige os 22 casos aprovados. O código 1 indica falha da suíte ou contagem divergente e 2 indica erro no executor. Ao adicionar testes, atualize a contagem esperada no DPR.
 
 ## Cobertura
 
@@ -40,6 +40,7 @@ O código 0 exige os 18 casos aprovados. O código 1 indica falha da suíte ou c
 | 5 | Total, período, rollback do segundo item, bloqueio após confirmação e preservação após cancelamento |
 | 2 | Baixa e tentativa de segunda baixa |
 | 1 | Registro e leitura de simulação fiscal local |
+| 4 | Central fiscal, filtros de código e origem, datas inclusivas e invertidas, duplicidade com situação pendente |
 
 A [fixture](TestFirebird.pas) copia o modelo fechado para um novo arquivo com GUID antes de cada caso. Verifica o caminho da conexão e o identificador do banco antes de gravar. Libera as duas conexões e remove a cópia ao final. A concorrência é otimista, com edições sequenciais de duas sessões sobre a mesma versão. Não há teste de carga simultânea.
 

@@ -230,53 +230,41 @@ object frmMenuPrincipal: TfrmMenuPrincipal
         Caption = 'Gerenciar NF-e (F8)'
         OnClick = AbrirFiscal
       end
-      object lblFiscal1: TLabel
+      object btnFiscal1: TButton
         Left = 20
-        Top = 131
-        Width = 160
-        Height = 24
-        Caption = 'Consulta de NF-e'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
+        Top = 124
+        Width = 240
+        Height = 34
+        Tag = 1
+        Caption = 'Consulta de NF-e (Ctrl+1)'
+        OnClick = AbrirCentral
       end
-      object lblFiscal2: TLabel
+      object btnFiscal2: TButton
         Left = 20
-        Top = 169
-        Width = 160
-        Height = 24
-        Caption = 'Cancelamento'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
+        Top = 166
+        Width = 240
+        Height = 34
+        Tag = 2
+        Caption = 'Cancelamento (Ctrl+2)'
+        OnClick = AbrirCentral
       end
-      object lblFiscal3: TLabel
+      object btnFiscal3: TButton
         Left = 20
-        Top = 207
-        Width = 160
-        Height = 24
-        Caption = 'DANFE'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
+        Top = 208
+        Width = 240
+        Height = 34
+        Tag = 3
+        Caption = 'DANFE (Ctrl+3)'
+        OnClick = AbrirCentral
       end
-      object lblFiscal4: TLabel
+      object btnFiscal4: TButton
         Left = 20
-        Top = 245
-        Width = 160
-        Height = 24
-        Caption = 'Rejei'#231#245'es'
-        ParentFont = False
-        Font.Name = 'Segoe UI'
-        Font.Height = -15
-        Font.Color = $00776150
-        Font.Style = []
+        Top = 250
+        Width = 240
+        Height = 34
+        Tag = 4
+        Caption = 'Central de rejei'#231#245'es (Ctrl+4)'
+        OnClick = AbrirCentral
       end
   end
   object lblConexao: TLabel
@@ -296,7 +284,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
     Top = 454
     Width = 160
     Height = 24
-    Caption = 'v2.5.0'
+    Caption = 'v2.6.0-dev'
     ParentFont = False
     Font.Name = 'Segoe UI'
     Font.Height = -14
@@ -406,6 +394,30 @@ object frmMenuPrincipal: TfrmMenuPrincipal
             Caption = 'Gerenciar NF-e'
             ShortCut = 119
             OnClick = AbrirFiscal
+          end
+          object miFiscal1: TMenuItem
+            Tag = 1
+            Caption = 'Consulta de NF-e'
+            ShortCut = 16433
+            OnClick = AbrirCentral
+          end
+          object miFiscal2: TMenuItem
+            Tag = 2
+            Caption = 'Cancelamento'
+            ShortCut = 16434
+            OnClick = AbrirCentral
+          end
+          object miFiscal3: TMenuItem
+            Tag = 3
+            Caption = 'DANFE'
+            ShortCut = 16435
+            OnClick = AbrirCentral
+          end
+          object miFiscal4: TMenuItem
+            Tag = 4
+            Caption = 'Central de rejei'#231#245'es'
+            ShortCut = 16436
+            OnClick = AbrirCentral
           end
       end
       object miSistema: TMenuItem

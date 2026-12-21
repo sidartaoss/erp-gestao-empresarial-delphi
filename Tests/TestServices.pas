@@ -48,6 +48,14 @@ type
     [Test] procedure Duplicidade;
     [Test] procedure RejeicaoEnvio;
     [Test] procedure NotaPendente;
+    [Test] procedure DemoAceitaMinimo;
+    [Test] procedure DemoRecusaCurta;
+    [Test] procedure DemoRecusaLonga;
+    [Test] procedure DemoRecusaAutorizada;
+    [Test] procedure DemoRecusaRemota;
+    [Test] procedure OrientaHabilitacao;
+    [Test] procedure OrientaDuplicidade;
+    [Test] procedure OrientaChaveDivergente;
   end;
 
 implementation
@@ -355,6 +363,46 @@ var
 begin
   A := AcoesNFe('PENDENTE', True, True);
   Assert.IsTrue(A.Consultar and not A.Enviar and not A.Cancelar);
+end;
+
+procedure TTestServices.DemoAceitaMinimo;
+begin
+  Assert.IsTrue(PodeSimularCancelamento('DEMO','LOCAL',StringOfChar('X',15)));
+end;
+
+procedure TTestServices.DemoRecusaCurta;
+begin
+  Assert.IsTrue(not PodeSimularCancelamento('DEMO','LOCAL','   curta   '));
+end;
+
+procedure TTestServices.DemoRecusaLonga;
+begin
+  Assert.IsTrue(not PodeSimularCancelamento('DEMO','LOCAL',StringOfChar('X',256)));
+end;
+
+procedure TTestServices.DemoRecusaAutorizada;
+begin
+  Assert.IsTrue(not PodeSimularCancelamento('AUTORIZADA','LOCAL',StringOfChar('X',25)));
+end;
+
+procedure TTestServices.DemoRecusaRemota;
+begin
+  Assert.IsTrue(not PodeSimularCancelamento('DEMO','HOMOLOGACAO',StringOfChar('X',25)));
+end;
+
+procedure TTestServices.OrientaHabilitacao;
+begin
+  Assert.IsTrue(Pos('habilitação',OrientacaoCentral(203)) > 0);
+end;
+
+procedure TTestServices.OrientaDuplicidade;
+begin
+  Assert.IsTrue(Pos('protocolo',OrientacaoCentral(204)) > 0);
+end;
+
+procedure TTestServices.OrientaChaveDivergente;
+begin
+  Assert.IsTrue(Pos('CNPJ',OrientacaoCentral(539)) > 0);
 end;
 
 initialization

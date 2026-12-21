@@ -9,6 +9,7 @@ uses uNFeService, System.Classes, System.SysUtils, Vcl.Forms, Vcl.StdCtrls, Vcl.
   FireDAC.Comp.DataSet, FireDAC.Comp.Client, Vcl.ExtCtrls, Vcl.Graphics;
 
 type
+  TAcaoCentral = (acGerenciar, acConsultar, acCancelar, acDanfe, acPrevia, acPDFDemo);
   TfrmFiscal = class(TForm)
     aviso: TPanel;
     le: TLabel;
@@ -40,8 +41,10 @@ type
     procedure Executar(Sender: TObject);
   public
     Servico: INFeService;
+    procedure ExecutarCentral(IDPedido, IDEmpresa: Integer; const Chave, Estado: string;
+      Acao: TAcaoCentral);
   private
-    FAtualizando, FDemo: Boolean;
+    FAtualizando, FDemo, FPDFDemo: Boolean;
     FUF: string;
     FPedido, FEmitente, FNumero, FSerie, FCliente: Integer;
     FTotal: Currency;
@@ -306,7 +309,13 @@ begin
       Screen.Cursor := crDefault;
       FiscalConfig := LerFiscal;
       Schemas := FiscalConfig.Schemas;
-      AbrirPreviaXML(XML,Schemas,FPedido,FEmitente);
+      if FPDFDemo then
+      begin
+        Pasta := CriarDANFEDemo(XML,FPedido);
+        RegistrarTeste(FPedido,FEmitente,'PDF_DEMO',ExtractFileName(Pasta));
+        AbrirPDF(Pasta);
+      end
+      else AbrirPreviaXML(XML,Schemas,FPedido,FEmitente);
     finally
       N.Free;
     end;
@@ -461,6 +470,43 @@ begin
   finally
     N.Free;
   end;
+end;
+
+procedure TfrmFiscal.ExecutarCentral(IDPedido, IDEmpresa: Integer;
+  const Chave, Estado: string; Acao: TAcaoCentral);
+var
+  Botao: TButton;
+begin
+  FPedido := IDPedido;
+  Recarregar(Self);
+  Empresa.ItemIndex := Empresa.Items.IndexOfObject(TObject(NativeInt(IDEmpresa)));
+  Exibir(Self);
+  if (FPedido <> IDPedido) or (FEmitente <> IDEmpresa) or (FEmitente = 0) then
+    raise Exception.Create('Confira o pedido e o emitente ativo em Gerenciar NF-e.');
+  if Acao = acGerenciar then
+  begin
+    ShowModal;
+    Exit;
+  end;
+  if Estado = 'DEMO' then
+  begin
+    if not FDemo or (FEstado <> '') or not (Acao in [acPrevia, acPDFDemo]) then
+      raise Exception.Create('Demonstração indisponível. Atualize a lista.');
+  end
+  else if FDemo or (FEstado <> Estado) or (FChave <> Chave) or (Chave = '') then
+    raise Exception.Create('Nota alterada. Atualize a lista.');
+  FPDFDemo := Acao = acPDFDemo;
+  case Acao of
+    acConsultar: Botao := Consultar;
+    acCancelar: Botao := Cancelar;
+    acDanfe: Botao := Danfe;
+    acPrevia, acPDFDemo: Botao := Previa;
+  else
+    Exit;
+  end;
+  if not Botao.Enabled then
+    raise Exception.Create('Operação indisponível. Confira os pré-requisitos em Gerenciar NF-e (F8).');
+  Executar(Botao);
 end;
 
 procedure TfrmFiscal.Executar(Sender: TObject);
