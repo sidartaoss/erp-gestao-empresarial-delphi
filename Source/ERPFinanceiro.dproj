@@ -152,6 +152,7 @@
             <Form>frmEndereco</Form>
         </DCCReference>
         <DCCReference Include="Views\Shared\uConfirmacao.pas"/>
+        <DCCReference Include="Views\Fiscal\uCentralFiscal.pas"/>
         <DCCReference Include="Views\Fiscal\uFiscal.pas">
             <Form>frmFiscal</Form>
         </DCCReference>

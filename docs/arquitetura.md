@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.5.0
+# Arquitetura do ERP · v2.6.0
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -96,5 +96,5 @@ A mudança de pastas não exige executar SQL em bases atualizadas. Para uma inst
 
 1. Compile em Win32 e confira a conexão e a versão no menu.
 2. Abra F2 a F6 e confira os filtros financeiros. Abra os cadastros e consulte um endereço.
-3. Use F7 para consultar um pedido e F8 para abrir o módulo fiscal.
+3. Use F7 para consultar um pedido e F8 para abrir o módulo fiscal. Ctrl+1 a Ctrl+4 abrem uCentralFiscal, que consulta o histórico via uFiscalRepository e delega as operações da nota a uFiscal.
 4. Com dados de demonstração, valide a prévia XML, gere o DANFE de teste e confira o histórico local sem transmitir à SEFAZ.

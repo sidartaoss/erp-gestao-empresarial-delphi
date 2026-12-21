@@ -40,6 +40,10 @@ type
     [Test] procedure BaixaFinanceira;
     [Test] procedure ImpedirSegundaBaixa;
     [Test] procedure HistoricoFiscalLocal;
+    [Test] procedure CentralFiltraSimulacao;
+    [Test] procedure CentralPeriodoInclusivo;
+    [Test] procedure CentralRejeicaoHistorica;
+    [Test] procedure CentralRecusaPeriodoInvertido;
   end;
 
 procedure ConfigurarFirebird;
@@ -388,6 +392,67 @@ begin
   ConsultarTestes(Q, Pedido.ID);
   Assert.AreEqual(203, Q.FieldByName('CODIGO').AsInteger);
   Assert.AreEqual('Teste local', Q.FieldByName('DETALHE').AsString);
+end;
+
+procedure TTestFirebird.CentralFiltraSimulacao;
+var
+  Empresa: Integer;
+begin
+  SalvarPedido;
+  Empresa := Numero('select id from pessoas where tipo=''E''');
+  InserirTeste(A, Pedido.ID, Empresa, 'SIMULACAO', 'Duplicidade', 539);
+  InserirTeste(A, Pedido.ID, Empresa, 'SIMULACAO', 'Outro', 203);
+  InserirTeste(A, Pedido.ID, Empresa, 'PDF_DEMO', 'demo.pdf', 0);
+  ConsultarCentral(Q, True, False, '539', 'LOCAL', 0, 0);
+  Assert.IsFalse(Q.IsEmpty);
+  Assert.AreEqual('Duplicidade', Q.FieldByName('MOTIVO').AsString);
+  Q.Next;
+  Assert.IsTrue(Q.Eof);
+  ConsultarCentral(Q, True, False, '', 'HOMOLOGACAO', 0, 0);
+  Assert.IsTrue(Q.IsEmpty);
+end;
+
+procedure TTestFirebird.CentralPeriodoInclusivo;
+begin
+  Pedido.Observacao := '[DEMO-NFE-001] Integração';
+  SalvarPedido;
+  ConsultarCentral(Q, False, True, '', '', 0, 0);
+  Assert.IsTrue(Q.IsEmpty);
+  GravarPedido(A, Pedido, 'CONFIRMADO');
+  ConsultarCentral(Q, False, True, IntToStr(Pedido.ID), 'DEMO', Pedido.Emissao, Pedido.Emissao);
+  Assert.IsFalse(Q.IsEmpty);
+  Assert.AreEqual('LOCAL', Q.FieldByName('ORIGEM').AsString);
+  ConsultarCentral(Q, False, False, '', '', Pedido.Emissao+1, 0);
+  Assert.IsTrue(Q.IsEmpty);
+end;
+
+procedure TTestFirebird.CentralRejeicaoHistorica;
+begin
+  SalvarPedido;
+  GravarPedido(A, Pedido, 'CONFIRMADO');
+  A.ExecSQL('insert into nfe_homologacao(pedido_id,emitente_id,serie,numero,chave,situacao,xml_nfe) '+
+    'select '+IntToStr(Pedido.ID)+',id,1,77,''1234'',''PENDENTE'',''<teste/>'' from pessoas where tipo=''E''');
+  A.ExecSQL('insert into nfe_historico(pedido_id,chave,situacao,cstat,motivo) '+
+    'select pedido_id,chave,situacao,204,''Duplicidade'' from nfe_homologacao');
+  ConsultarCentral(Q, True, False, '204', 'HOMOLOGACAO', 0, 0);
+  Assert.IsFalse(Q.IsEmpty);
+  Assert.AreEqual('PENDENTE', Q.FieldByName('ESTADO').AsString);
+  ConsultarCentral(Q, False, True, '', '', 0, 0);
+  Assert.IsTrue(Q.IsEmpty);
+  ConsultarCentral(Q, False, False, '77', 'PENDENTE', 0, 0);
+  Assert.AreEqual(Pedido.ID, Q.FieldByName('ID').AsInteger);
+end;
+
+procedure TTestFirebird.CentralRecusaPeriodoInvertido;
+begin
+  try
+    ConsultarCentral(Q, False, False, '', '', Date+1, Date);
+    Assert.Fail('Período invertido aceito.');
+  except
+    on E: Exception do
+      if Pos('data inicial', E.Message) = 0 then raise;
+  end;
+  Assert.IsFalse(Q.Active);
 end;
 
 initialization

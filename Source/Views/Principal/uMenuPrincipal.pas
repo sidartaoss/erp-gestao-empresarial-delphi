@@ -30,10 +30,14 @@ type
     lblFiscal: TLabel;
     lblFiscalStatus: TLabel;
     btnFiscal: TButton;
-    lblFiscal1: TLabel;
-    lblFiscal2: TLabel;
-    lblFiscal3: TLabel;
-    lblFiscal4: TLabel;
+    btnFiscal1: TButton;
+    miFiscal1: TMenuItem;
+    btnFiscal2: TButton;
+    miFiscal2: TMenuItem;
+    btnFiscal3: TButton;
+    miFiscal3: TMenuItem;
+    btnFiscal4: TButton;
+    miFiscal4: TMenuItem;
     lblConexao: TLabel;
     lblVersao: TLabel;
     btnPedidos: TButton;
@@ -69,6 +73,7 @@ type
     procedure AbrirFinanceiro(Sender: TObject);
     procedure AbrirCadastro(Sender: TObject);
     procedure AbrirCatalogo(Sender: TObject);
+    procedure AbrirCentral(Sender: TObject);
     procedure AbrirFiscal(Sender: TObject);
     procedure AbrirPedidos(Sender: TObject);
     procedure SairClick(Sender: TObject);
@@ -80,7 +85,7 @@ var
 implementation
 
 uses uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
-  uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal;
+  uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal, uCentralFiscal;
 
 {$R *.dfm}
 
@@ -164,6 +169,12 @@ begin
   finally
     Tela.Free;
   end;
+end;
+
+procedure TfrmMenuPrincipal.AbrirCentral(Sender: TObject);
+begin
+  AbrirCentralFiscal(Self, TModoCentral(TComponent(Sender).Tag), DataModule2.FDConnection1,
+    TNFeService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1)));
 end;
 
 procedure TfrmMenuPrincipal.AbrirFiscal(Sender: TObject);

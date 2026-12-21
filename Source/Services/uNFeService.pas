@@ -29,6 +29,9 @@ type
     procedure RegistrarNota(const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);
   end;
 
+function OrientacaoCentral(Codigo: Integer): string;
+function PodeSimularCancelamento(const Estado, Origem, Texto: string): Boolean;
+
 implementation
 
 function AcoesNFe(const Estado: string; Pode, TemXML: Boolean): TAcoesNFe;
@@ -97,6 +100,24 @@ begin
   if (Estado = 'AUTORIZADA') and ((Trim(Protocolo) = '') or (Trim(XML) = '')) then
     raise EArgumentException.Create('Autorização exige protocolo e XML.');
   FRepositorio.RegistrarNota(Nota, Estado, Codigo, Motivo, Resposta, XML, Chave, Protocolo);
+end;
+
+function OrientacaoCentral(Codigo: Integer): string;
+begin
+  case Codigo of
+    203: Result := 'Confira a habilitação do emitente na UF e no ambiente selecionados.';
+    204: Result := 'Consulte a chave e o protocolo antes de reenviar.';
+    539: Result := 'Compare CNPJ, série, número e chave com a nota já registrada.';
+    217: Result := 'Confira a chave e o ambiente da consulta.';
+    218: Result := 'Confira o protocolo de cancelamento antes de prosseguir.';
+  else
+    Result := 'Revise o motivo e o histórico da nota antes de uma nova operação.';
+  end;
+end;
+
+function PodeSimularCancelamento(const Estado, Origem, Texto: string): Boolean;
+begin
+  Result := (Estado = 'DEMO') and (Origem = 'LOCAL') and JustificativaValida(Texto);
 end;
 
 end.
