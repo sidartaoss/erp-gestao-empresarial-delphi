@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, DUnitX.TestFramework, FireDAC.Comp.Client,
-  uPessoa, uEnderecos, uPedido;
+  uParcela, uPessoa, uEnderecos, uPedido;
 
 type
   [TestFixture]
@@ -16,10 +16,23 @@ type
     Arquivo: string;
     Pessoa: TPessoa;
     Pedido: TPedido;
+    Plano: TPlanoVenda;
+    procedure PrepararVenda(Confirmar: Boolean);
+    procedure GerarVenda(C: TFDConnection; const Erro: string);
     procedure Abrir(var C: TFDConnection);
     procedure SalvarPedido;
     function Numero(const SQL: string): Integer;
   public
+    [Test] procedure VendaParcelada;
+    [Test] procedure VendaVista;
+    [Test] procedure VendaRascunho;
+    [Test] procedure VendaCancelada;
+    [Test] procedure VendaDuplicada;
+    [Test] procedure VendaTotalDivergente;
+    [Test] procedure VendaRollback;
+    [Test] procedure VendaCancelaTitulos;
+    [Test] procedure VendaBaixadaBloqueia;
+    [Test] procedure VendaFiltraOrigem;
     [Setup] procedure Preparar;
     [TearDown] procedure Liberar;
     [Test] procedure CommitVisivelEmOutraConexao;
@@ -56,7 +69,7 @@ uses
   FireDAC.Phys, FireDAC.Phys.FB, FireDAC.Phys.FBDef, FireDAC.DApt,
   FireDAC.UI.Intf, FireDAC.ConsoleUI.Wait,
   uPessoaRepository, uEnderecoRepository, uProduto, uProdutoRepository,
-  uPedidoRepository, uFinanceiroRepository, uFiscalRepository, uItemVenda;
+  uPedidoFinanceiroRepository, uParcelamentoService, uPedidoRepository, uFinanceiroRepository, uFiscalRepository, uItemVenda;
 
 var
   Pasta, Modelo, Token: string;
@@ -453,6 +466,168 @@ begin
       if Pos('data inicial', E.Message) = 0 then raise;
   end;
   Assert.IsFalse(Q.Active);
+end;
+
+procedure TTestFirebird.PrepararVenda(Confirmar: Boolean);
+begin
+  SalvarPedido;
+  if Confirmar then
+  begin
+    GravarPedido(A,Pedido,'CONFIRMADO');
+    Pedido.Versao := Numero('select versao from pedidos_venda where id='+IntToStr(Pedido.ID));
+  end;
+  Plano.Pedido := Pedido.ID;
+  Plano.Emissao := Pedido.Emissao;
+  Plano.Total := 300;
+  Plano.Quantidade := 3;
+  Plano.Primeiro := Pedido.Emissao+30;
+  Plano.Intervalo := 30;
+end;
+
+procedure TTestFirebird.GerarVenda(C: TFDConnection; const Erro: string);
+var
+  Servico: IPedidoFinanceiroService;
+begin
+  Servico := TPedidoFinanceiroService.Create(TPedidoFinanceiroRepository.Create(C));
+  try
+    Servico.Gerar(Plano);
+  except
+    on E: EFDDBEngineException do
+    begin
+      if (Erro='') or (Pos(Erro,UpperCase(E.Message))=0) then raise;
+      Assert.IsFalse(C.InTransaction);
+      Exit;
+    end;
+  end;
+  if Erro<>'' then Assert.Fail('Operação deveria falhar: '+Erro);
+end;
+
+procedure TTestFirebird.VendaParcelada;
+begin
+  PrepararVenda(True);
+  Plano.Quantidade := 7;
+  GerarVenda(A,'');
+  Assert.AreEqual(7,Numero('select count(*) from lancamentos_financeiros where pedido_id is not null'));
+  Assert.AreEqual(30000,Numero('select sum(valor_original)*100 from lancamentos_financeiros where pedido_id is not null'));
+  Assert.AreEqual(4290,Numero('select valor_original*100 from lancamentos_financeiros where parcela=7'));
+  Assert.IsTrue(VendaAPrazo(B,Pedido.ID));
+end;
+
+procedure TTestFirebird.VendaVista;
+begin
+  PrepararVenda(True);
+  Plano.Quantidade := 1;
+  Plano.Primeiro := Plano.Emissao;
+  GerarVenda(A,'');
+  Assert.IsFalse(VendaAPrazo(B,Pedido.ID));
+  Assert.AreEqual(1,Numero('select count(*) from lancamentos_financeiros where parcela=1 and data_vencimento=data_emissao and status=''ABERTO'''));
+end;
+
+procedure TTestFirebird.VendaRascunho;
+begin
+  PrepararVenda(False);
+  GerarVenda(A,'EX_FIN_PEDIDO');
+end;
+
+procedure TTestFirebird.VendaCancelada;
+begin
+  PrepararVenda(True);
+  GravarPedido(A,Pedido,'CANCELADO');
+  GerarVenda(A,'EX_FIN_PEDIDO');
+end;
+
+procedure TTestFirebird.VendaDuplicada;
+begin
+  PrepararVenda(True);
+  GerarVenda(A,'');
+  GerarVenda(B,'EX_FIN_DUPLO');
+  Assert.AreEqual(3,Numero('select count(*) from lancamentos_financeiros where pedido_id is not null'));
+end;
+
+procedure TTestFirebird.VendaTotalDivergente;
+begin
+  PrepararVenda(True);
+  Plano.Total := 301;
+  GerarVenda(A,'EX_FIN_PEDIDO');
+  Assert.AreEqual(0,Numero('select count(*) from lancamentos_financeiros where pedido_id is not null'));
+end;
+
+procedure TTestFirebird.VendaRollback;
+var
+  Repo: IPedidoFinanceiroRepository;
+  Linhas: TParcelas;
+begin
+  PrepararVenda(True);
+  Repo := TPedidoFinanceiroRepository.Create(A);
+  Linhas := Parcelar(Plano);
+  Linhas[2].Valor := 99;
+  try
+    Repo.Persistir(Plano,Linhas);
+    Assert.Fail('Prévia divergente aceita.');
+  except
+    on E: Exception do
+      if Pos('Parcelas divergentes',E.Message)=0 then raise;
+  end;
+  Assert.IsFalse(A.InTransaction);
+  Assert.AreEqual(0,Numero('select count(*) from lancamentos_financeiros where pedido_id is not null'));
+end;
+
+procedure TTestFirebird.VendaCancelaTitulos;
+begin
+  PrepararVenda(True);
+  GerarVenda(A,'');
+  GravarPedido(A,Pedido,'CANCELADO');
+  Assert.AreEqual(3,Numero('select count(*) from lancamentos_financeiros where pedido_id is not null and status=''CANCELADO'''));
+  Assert.AreEqual(0,Numero('select count(*) from lancamentos_financeiros where pedido_id is null and status=''CANCELADO'''));
+end;
+
+procedure TTestFirebird.VendaBaixadaBloqueia;
+var
+  Repo: IPedidoFinanceiroRepository;
+  Dados: TResumoRecebiveis;
+begin
+  PrepararVenda(True);
+  GerarVenda(A,'');
+  Repo := TPedidoFinanceiroRepository.Create(A);
+  Dados := Repo.Resumo(Pedido.ID);
+  Assert.IsFalse(Dados.TemBaixa);
+  Assert.AreEqual<Currency>(300,Dados.Saldo);
+  BaixarTitulo(B,Numero('select id from lancamentos_financeiros where parcela=1'),5,105);
+  Dados := Repo.Resumo(Pedido.ID);
+  Assert.IsTrue(Dados.TemBaixa);
+  Assert.AreEqual<Currency>(100,Dados.Recebido);
+  Assert.AreEqual<Currency>(200,Dados.Saldo);
+  Assert.IsTrue(Round(Dados.Percentual*100)=3333);
+  ListarPedidos(Q,'','CONFIRMADO',True,False,False,0,0);
+  Assert.AreEqual(3,Q.FieldByName('FIN_QTD').AsInteger);
+  Assert.AreEqual(1,Q.FieldByName('FIN_BAIXAS').AsInteger);
+  Q.Close;
+  try
+    GravarPedido(A,Pedido,'CANCELADO');
+    Assert.Fail('Cancelamento indevido.');
+  except
+    on E: EFDDBEngineException do
+      if Pos('EX_FIN_BAIXA',UpperCase(E.Message))=0 then raise;
+  end;
+  Assert.AreEqual(2,Numero('select count(*) from lancamentos_financeiros where pedido_id is not null and status=''ABERTO'''));
+  Assert.AreEqual(1,Numero('select count(*) from pedidos_venda where situacao=''CONFIRMADO'''));
+end;
+
+procedure TTestFirebird.VendaFiltraOrigem;
+begin
+  PrepararVenda(True);
+  GerarVenda(A,'');
+  ConsultarTitulos(Q,2,1,False,False,0,0,2,Pedido.ID);
+  Assert.IsFalse(Q.IsEmpty);
+  Assert.AreEqual('1/3',Q.FieldByName('PARCELAMENTO').AsString);
+  Assert.AreEqual(Pedido.ID,Q.FieldByName('PEDIDO_ID').AsInteger);
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0);
+  Assert.IsFalse(Q.IsEmpty);
+  while not Q.Eof do
+  begin
+    Assert.IsTrue(Q.FieldByName('PEDIDO_ID').IsNull);
+    Q.Next;
+  end;
 end;
 
 initialization

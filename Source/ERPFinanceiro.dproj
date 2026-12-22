@@ -134,6 +134,10 @@
         <DCCReference Include="Models\uProduto.pas"/>
         <DCCReference Include="Models\uTitulo.pas"/>
         <DCCReference Include="Models\uPedido.pas"/>
+        <DCCReference Include="Models\uParcela.pas"/>
+        <DCCReference Include="Services\uParcelamentoService.pas"/>
+        <DCCReference Include="Repositories\uPedidoFinanceiroRepository.pas"/>
+        <DCCReference Include="Views\Comercial\uGerarFinanceiro.pas"/>
         <DCCReference Include="Models\uNotaFiscal.pas"/>
         <DCCReference Include="Repositories\uEnderecoRepository.pas"/>
         <DCCReference Include="Repositories\uFinanceiroRepository.pas"/>

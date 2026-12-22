@@ -1,10 +1,10 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 164 testes aprovados](https://img.shields.io/badge/DUnitX-164%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 198 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.7.0--dev-198%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.6.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.7.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
 ## Menu principal
 
@@ -297,7 +297,7 @@ Os códigos seguem o [Manual de Orientação do Contribuinte, Anexo I](https://h
 
 ### Limites do perfil de demonstração
 
-Uma nota por pedido, venda interna presencial de mercadoria nacional, cliente consumidor final sem IE e regime normal. O sistema procura a regra vigente na emissão para CFOP 5102 e CST 00, calcula ICMS por item e usa PIS/COFINS 99 zerados, pagamento em dinheiro e sem frete. A numeração é local por empresa e série. Use uma série exclusiva para o teste. A versão não calcula IBS/CBS, não contempla todos os cenários tributários e não oferece emissão em produção. A autorização depende da validação da SEFAZ.
+Uma nota por pedido, venda interna presencial de mercadoria nacional, cliente consumidor final sem IE e regime normal. O sistema procura a regra vigente na emissão para CFOP 5102 e CST 00, calcula ICMS por item e usa PIS/COFINS 99 zerados, pagamento em dinheiro à vista ou crédito da loja a prazo e sem frete. A numeração é local por empresa e série. Use uma série exclusiva para o teste. A versão não calcula IBS/CBS, não contempla todos os cenários tributários e não oferece emissão em produção. A autorização depende da validação da SEFAZ.
 
 ## Pedidos de venda (v1.4.0)
 
@@ -311,7 +311,36 @@ Na consulta, a ficha mostra os dados em modo de leitura. O resumo conta produtos
 4. Clique em **Salvar rascunho**. O pedido recebe um número e os preços ficam registrados nos itens. O total soma os subtotais arredondados individualmente para centavos.
 5. **Confirmar pedido** bloqueia a edição. **Cancelar pedido** encerra um rascunho ou pedido confirmado e mantém o histórico. O cancelamento é definitivo.
 
-A confirmação é comercial. Não há geração automática de título financeiro, baixa de estoque ou emissão de NF-e nesta etapa.
+### Gerar contas a receber pelo pedido
+
+Antes de usar a v2.7.0-dev em uma base v2.6.0, faça backup e aplique [13_PEDIDO_FINANCEIRO.sql](Data/Migrations/13_PEDIDO_FINANCEIRO.sql) uma única vez após o script 12, com Firebird 3 e `isql -b -n -ch UTF8`. Os títulos antigos permanecem manuais.
+
+1. Em **Pedidos de venda (F7)**, selecione um pedido confirmado sem financeiro. A confirmação comercial mantém a geração de títulos como uma ação separada.
+2. Clique em **Gerar financeiro**. À vista gera um título em aberto com vencimento na emissão. A prazo aceita de 1 a 120 parcelas. Para parcela única a prazo, escolha uma data posterior à emissão. Para várias, escolha um intervalo fixo de 1 a 365 dias.
+3. Confira os vencimentos e o total antes de confirmar. Em R$ 100,00 divididos em três parcelas, a última recebe o centavo restante. Cada parcela deve valer ao menos R$ 0,01.
+4. Use **Consultar títulos** para abrir a gestão financeira filtrada pelo pedido. Em F2, use os filtros **Origem** e **Pedido**. Ao fechar a consulta, F7 reflete as baixas parciais ou totais.
+5. A coluna **Financeiro** indica a situação por cor e texto. O painel mostra o principal recebido, o saldo em aberto, as parcelas recebidas e o percentual em valor, sem juros. Antes da geração, os valores financeiros aparecem como traços.
+6. A primeira baixa desabilita **Cancelar pedido**. O cancelamento confirmado do pedido cancela seus títulos em aberto na mesma transação. Se já houve baixa, o pedido permanece confirmado e as demais parcelas continuam em aberto. Esta versão não inclui estorno.
+
+Em homologação, gere o financeiro antes da NF-e. O exemplo usa dinheiro para pagamento à vista e crédito da loja para venda a prazo. Sem financeiro, mantém a hipótese original de dinheiro à vista. A geração a prazo fica bloqueada quando já existe NF-e vinculada. A geração financeira não transmite a nota nem movimenta estoque.
+
+### Integração Comercial × Financeiro
+
+Em **Gerar financeiro**, confira a prévia antes de gravar. A tela abaixo mostra a opção à vista para o pedido 3.
+
+![Prévia de um título de R$ 300,00 com vencimento na emissão](docs/imagens/pedido-gerar-financeiro.png)
+
+Para demonstrar a venda **a prazo**, o mesmo pedido foi gravado em três parcelas de R$ 100,00. **Consultar títulos** abre apenas as parcelas desse pedido.
+
+![Pedido 3 com três títulos a vencer e intervalo de 30 dias](docs/imagens/pedido-titulos.png)
+
+Na gestão de títulos, a coluna **Origem** distingue lançamentos manuais dos gerados por pedido. A primeira parcela do pedido 3 aparece como **Baixado**. Os valores do rodapé correspondem ao título manual selecionado.
+
+![Gestão de títulos com a primeira parcela baixada e duas a vencer](docs/imagens/pedido-baixa.png)
+
+Ao voltar a **Pedidos de venda**, o resumo mostra R$ 100,00 recebidos (33,33%) e R$ 200,00 a receber. A coluna **Financeiro** destaca o recebimento parcial e **Cancelar pedido** fica desabilitado.
+
+![Resumo financeiro do pedido 3 após a baixa de uma das três parcelas](docs/imagens/pedido-resumo-financeiro.png)
 
 ### Pedido de demonstração
 
@@ -388,7 +417,7 @@ Na linha com situação **Baixado**, o rodapé mostra o **Valor pago** registrad
 ## Como executar no Windows
 
 1. Instale o Delphi 13 com FireDAC, o servidor Firebird local e o cliente Firebird compatível com a arquitetura do executável. Disponibilize os componentes ACBrBoleto, ACBrValidador, ACBrCEP, ACBrNFe e ACBrNFeDANFeFPDF no Delphi.
-2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/Migrations/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03, 05, 07, 08, 10 e 12 conforme a seção de atualização do Firebird.
+2. Crie um banco Firebird vazio em `Data/ERP_FINANCEIRO.FDB` com charset UTF8. Execute [01_ESTRUTURA_INICIAL.sql](Data/Migrations/01_ESTRUTURA_INICIAL.sql) uma única vez, confirme a transação e aplique os scripts 02, 03, 05, 07, 08, 10, 12 e 13 conforme a seção de atualização do Firebird.
 3. Copie [config.ini.example](config.ini.example) para `config.ini` na raiz do projeto, ao lado do README, em UTF-8. Preencha o modelo abaixo com as credenciais locais. O Git ignora arquivos INI. Mantenha o arquivo privado, pois a senha fica em texto simples. Sem as chaves de login, o programa usa `ERP_FB_USER` e `ERP_FB_PASSWORD`. A variável `ERP_FB_DATABASE` tem prioridade sobre a chave opcional `Database` (caminho absoluto).
 
    ```ini
@@ -409,28 +438,28 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**164 de 164 testes aprovados** em duas execuções locais durante o desenvolvimento da v2.6.0. O selo estático resume os resultados abaixo. Os oito novos casos unitários verificam as justificativas, o isolamento da simulação e as orientações de rejeição. Os quatro novos casos de integração cobrem filtros, períodos e duplicidade com nota pendente.
+**198 de 198 testes aprovados** em duas execuções locais da v2.7.0-dev. O selo estático reúne os resultados das duas suítes, sem falhas, erros, testes ignorados ou vazamentos reportados. A integração Comercial × Financeiro acrescentou 24 testes unitários de parcelamento e 10 de integração com Firebird.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
-| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 142/142 | 0 | 0 |
-| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 22/22 | 0 | 0 |
+| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 166/166 | 0 | 0 |
+| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 32/32 | 0 | 0 |
 
 ### Integração com Firebird e DUnitX
 
-O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 22 testes de integração independentemente da suíte Win32.
+O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 32 testes de integração independentemente da suíte Win32.
 
 Cada caso acessa uma cópia descartável do banco de demonstração pelo Firebird 3 embarcado. Duas conexões FireDAC permitem verificar a visibilidade de um commit, o efeito de um rollback e conflitos de versão. A suíte também verifica cadastros, pedidos, baixa financeira e histórico fiscal local.
 
 Siga o [roteiro de preparação e execução](Tests/Integracao.md). O console apresenta o resultado e o DUnitX gera um relatório XML no formato NUnit.
 
-![DUnitX com duas conexões Firebird verificadas e 22 testes de integração aprovados](docs/imagens/testes-integracao-firebird-22.png)
+![DUnitX com duas conexões Firebird verificadas e 32 testes de integração aprovados](docs/imagens/testes-integracao-firebird-32.png)
 
 ### Testes unitários
 
-Na execução local da suíte Win32, o DUnitX registrou **142 testes aprovados de 142**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
+Na execução local da suíte Win32, o DUnitX registrou **166 testes aprovados de 166**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
 
-![DUnitX com 142 testes encontrados e 142 aprovados](docs/imagens/testes-dunitx-142.png)
+![DUnitX com 166 testes encontrados e 166 aprovados](docs/imagens/testes-dunitx-166.png)
 
 Consulte o [exemplo de injeção de dependências](docs/arquitetura.md#injeção-de-dependências) para comparar a gravação de um pedido na aplicação e nos testes.
 
@@ -472,13 +501,14 @@ Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32
 | [Modelos](Tests/TestModels.pas) | 25 | Documentos por tipo de pessoa, controle de endereços, GTIN, vigência, período, total, juros e numeração de NF-e |
 | [Repositórios](Tests/TestRepositories.pas) | 7 | Filtros opcionais, parâmetros de busca, limites de emissão e ordenação de catálogo sem abrir o Firebird |
 | [Serviços](Tests/TestServices.pas) | 48 | Cadastros (7), tributação (8), pedidos (10), financeiro (5) e NF-e (18) |
+| [Parcelamento](Tests/TestParcelamento.pas) | 24 | Centavos, limites, intervalos, datas, estados e elegibilidade para gerar títulos |
 | [Injeção de dependências](Tests/TestInjecao.pas) | 24 | Pessoa (4), catálogo (4), pedidos (7), financeiro (3), NF-e (5) e dependência ausente (1) |
 
 A taxa de aprovação mede os casos executados. A cobertura de linhas de código não foi medida.
 
 ### Como executar
 
-Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 142 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 166 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
 
 A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
 

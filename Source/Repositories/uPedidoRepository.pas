@@ -17,8 +17,14 @@ uses System.SysUtils, Data.DB, FireDAC.Stan.Param;
 
 function SQLPedidos(ComBusca, FiltrarEstado, TemInicio, TemFim: Boolean): string;
 begin
-  Result := 'select V.*, P.SITUACAO from VW_PEDIDOS_VENDA V ' +
-    'join PEDIDOS_VENDA P on P.ID=V.ID where 1=1';
+  Result := 'select V.*, P.SITUACAO, coalesce(F.QTD,0) FIN_QTD, ' +
+    'coalesce(F.BAIXAS,0) FIN_BAIXAS, coalesce(F.CANCELADOS,0) FIN_CANCELADOS ' +
+    'from VW_PEDIDOS_VENDA V join PEDIDOS_VENDA P on P.ID=V.ID ' +
+    'left join (select PEDIDO_ID, count(*) QTD, ' +
+    'count(case when STATUS=''BAIXADO'' then 1 end) BAIXAS, ' +
+    'count(case when STATUS=''CANCELADO'' then 1 end) CANCELADOS ' +
+    'from LANCAMENTOS_FINANCEIROS where PEDIDO_ID is not null group by PEDIDO_ID) F ' +
+    'on F.PEDIDO_ID=V.ID where 1=1';
   if ComBusca then Result := Result + ' and (V.ID=:NUM or V.CLIENTE containing :NOME)';
   if FiltrarEstado then Result := Result + ' and P.SITUACAO=:ST';
   if TemInicio then Result := Result + ' and V.EMISSAO>=:INICIO';

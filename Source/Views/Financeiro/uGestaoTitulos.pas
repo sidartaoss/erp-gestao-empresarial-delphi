@@ -14,6 +14,10 @@ type
   TfrmGestaoTitulos = class(TForm)
     qryLancamentos: TFDQuery;
     dsLancamentos: TDataSource;
+    lblOrigem: TLabel;
+    lblPedido: TLabel;
+    cbOrigem: TComboBox;
+    edPedido: TEdit;
     lblOperacao: TLabel;
     cbOperacao: TComboBox;
     lblSituacao: TLabel;
@@ -66,6 +70,7 @@ uses uFinanceiroRepository, uConfirmacao, uDMConexao, uDocumentos;
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
 begin
   FFormato := TFormatSettings.Create('pt-BR');
+  cbOrigem.ItemIndex := 0;
   cbOperacao.ItemIndex := 0;
   cbSituacao.ItemIndex := 0;
   dtInicio.Date := Date;
@@ -87,8 +92,13 @@ begin
     ShowMessage('O vencimento inicial deve ser anterior ou igual ao final.');
     Exit;
   end;
+  if (edPedido.Text <> '') and (StrToIntDef(edPedido.Text,0)<=0) then
+  begin
+    ShowMessage('Informe um número de pedido válido.');
+    Exit;
+  end;
   ConsultarTitulos(qryLancamentos, cbOperacao.ItemIndex, cbSituacao.ItemIndex,
-    dtInicio.Checked, dtFim.Checked, dtInicio.Date, dtFim.Date);
+    dtInicio.Checked, dtFim.Checked, dtInicio.Date, dtFim.Date, cbOrigem.ItemIndex, StrToIntDef(edPedido.Text,0));
   with qryLancamentos do
   begin
     FieldByName('TIPO').OnGetText := ExibirCampo;

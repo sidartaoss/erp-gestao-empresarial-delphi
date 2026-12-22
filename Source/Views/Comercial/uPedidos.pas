@@ -3,11 +3,23 @@
 interface
 
 uses
-  uPedidoService, uItemVenda, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
-  Vcl.ComCtrls, Vcl.Graphics, FireDAC.Comp.Client;
+  uParcela, uParcelamentoService, uFinanceiroService, uPedidoService, uItemVenda, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
+  Vcl.ExtCtrls, Vcl.ComCtrls, Vcl.Graphics, FireDAC.Comp.Client;
 
 type
   TfrmPedidos = class(TForm)
+    PainelFinanceiro: TPanel;
+    lblVenda: TLabel;
+    lblRecebido: TLabel;
+    lblSaldo: TLabel;
+    ValorVenda: TLabel;
+    ValorRecebido: TLabel;
+    ValorSaldo: TLabel;
+    ParcelasPagas: TLabel;
+    PercentualPago: TLabel;
+    Progresso: TProgressBar;
+    btnGerar: TButton;
+    btnTitulos: TButton;
     lblBusca: TLabel;
     Busca: TEdit;
     lblFiltro: TLabel;
@@ -48,7 +60,9 @@ type
     Salvar: TButton;
     Desfazer: TButton;
     Fechar: TButton;
+    procedure FinanceiroClick(Sender: TObject);
     procedure Iniciar(Sender: TObject);
+    procedure AoExibir(Sender: TObject);
     procedure BuscaKeyPress(Sender: TObject; var Key: Char);
     procedure BuscarClick(Sender: TObject);
     procedure SelecionarPedido(Sender: TObject; Item: TListItem; Selected: Boolean);
@@ -68,6 +82,8 @@ type
       SubItem: Integer; State: TCustomDrawState; var DefaultDraw: Boolean);
   public
     Servico: IPedidoService;
+    Financeiro: IPedidoFinanceiroService;
+    Titulos: IFinanceiroService;
   private
     FID, FVersao, FAlterando: Integer;
     FSituacao: string;
@@ -80,6 +96,7 @@ type
     function Numero(E: TEdit; Casas: Integer; Maximo: Currency): Currency;
     procedure Listar(Selecionar: Integer);
     procedure Exibir(ID: Integer);
+    procedure MostrarFinanceiro(const Dados: TResumoRecebiveis; Estado: TEstadoRecebiveis);
     procedure ModoEdicao(Ativo: Boolean);
     procedure CarregarOpcoes;
     procedure LimparItem;
@@ -91,7 +108,7 @@ type
 implementation
 
 uses
-  uPedido, uPedidoRepository, uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
+  uGerarFinanceiro, uGestaoTitulos, uPedido, uPedidoRepository, uConfirmacao, Winapi.Windows, Winapi.CommCtrl, System.Types, System.UITypes, Vcl.Dialogs, Data.DB, FireDAC.Stan.Param, uDMConexao;
 
 {$R *.dfm}
 
@@ -109,16 +126,58 @@ begin
   else Result := $0048311A;
 end;
 
+const
+  CorFinanceiro: array[TEstadoRecebiveis] of TColor =
+    ($00685E55, $00A3580B, $000060AC, $00436906, $002323AD);
+
+function Indicador(Estado: TEstadoRecebiveis): string;
+begin
+  Result := '● ' + DescricaoFinanceira[Estado];
+end;
+
 procedure TfrmPedidos.PintarSituacao(Sender: TCustomListView; Item: TListItem;
   SubItem: Integer; State: TCustomDrawState; var DefaultDraw: Boolean);
+const
+  ColFinanceiro = 4;
+var
+  Celula: TRect;
+  DC: HDC;
+  Salvo: Integer;
+  Texto: string;
+  Fonte: TFont;
 begin
   DefaultDraw := True;
-  if cdsSelected in State then Exit;
-  Pedidos.Canvas.Font.Assign(Pedidos.Font);
-  if (SubItem=3) and (Item.SubItems.Count>=3) then
-  begin
-    Pedidos.Canvas.Font.Color := CorEstado(Item.SubItems[2]);
-    Pedidos.Canvas.Font.Style := [fsBold];
+  if (SubItem <> ColFinanceiro) or (Item.SubItems.Count < ColFinanceiro) then Exit;
+  Celula := Default(TRect);
+  Celula.Left := LVIR_BOUNDS;
+  Celula.Top := ColFinanceiro;
+  if SendMessage(Pedidos.Handle, LVM_GETSUBITEMRECT, Item.Index, LPARAM(@Celula)) = 0 then Exit;
+  Texto := Item.SubItems[ColFinanceiro-1];
+  DC := Pedidos.Canvas.Handle;
+  Salvo := SaveDC(DC);
+  if Salvo = 0 then Exit;
+  Fonte := TFont.Create;
+  try
+    // A fonte temporária e a região de desenho ficam restritas a esta célula.
+    IntersectClipRect(DC, Celula.Left, Celula.Top, Celula.Right, Celula.Bottom);
+    Fonte.Assign(Pedidos.Font);
+    Fonte.Style := [fsBold];
+    for var E := Low(TEstadoRecebiveis) to High(TEstadoRecebiveis) do
+      if Texto = Indicador(E) then
+      begin
+        Fonte.Color := CorFinanceiro[E];
+        Break;
+      end;
+    SelectObject(DC, Fonte.Handle);
+    SetTextColor(DC, ColorToRGB(Fonte.Color));
+    SetBkMode(DC, TRANSPARENT);
+    Inc(Celula.Left, MulDiv(5, CurrentPPI, 96));
+    Winapi.Windows.DrawText(DC, PChar(Texto), Length(Texto), Celula,
+      DT_LEFT or DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or DT_END_ELLIPSIS);
+    DefaultDraw := False;
+  finally
+    RestoreDC(DC, Salvo);
+    Fonte.Free;
   end;
 end;
 
@@ -159,12 +218,13 @@ begin
   Ate.Checked := False;
   Filtro.Items.AddStrings(['Todas','Rascunho','Confirmado','Cancelado']);
   Filtro.ItemIndex := 0;
-  Coluna(Pedidos,'Pedido',86);
-  Coluna(Pedidos,'Emissão',112);
-  Coluna(Pedidos,'Cliente',350);
-  Coluna(Pedidos,'Situação',136);
-  Coluna(Pedidos,'Itens',60,taRightJustify);
-  Coluna(Pedidos,'Total (R$)',148,taRightJustify);
+  Coluna(Pedidos,'Pedido',64);
+  Coluna(Pedidos,'Emissão',100);
+  Coluna(Pedidos,'Cliente',226);
+  Coluna(Pedidos,'Situação',137);
+  Coluna(Pedidos,'Financeiro',196);
+  Coluna(Pedidos,'Itens',51,taRightJustify);
+  Coluna(Pedidos,'Total (R$)',119,taRightJustify);
   Coluna(Itens,'Item',56);
   Coluna(Itens,'Código / Produto',404);
   Coluna(Itens,'Quantidade',122,taRightJustify);
@@ -172,6 +232,13 @@ begin
   Coluna(Itens,'Subtotal (R$)',160,taRightJustify);
   AlinharUltima(Pedidos);
   AlinharUltima(Itens);
+end;
+
+procedure TfrmPedidos.AoExibir(Sender: TObject);
+begin
+  // O menu injeta os serviços após Create e antes de ShowModal.
+  if (Servico = nil) or (Financeiro = nil) or (Titulos = nil) then
+    raise Exception.Create('Serviços de pedidos e financeiro não inicializados.');
   Listar(0);
 end;
 
@@ -202,6 +269,8 @@ begin
       L.SubItems.Add(FormatDateTime('dd/mm/yyyy',Q.FieldByName('EMISSAO').AsDateTime,FBR));
       L.SubItems.Add(Q.FieldByName('CLIENTE').AsString);
       L.SubItems.Add(Q.FieldByName('SITUACAO').AsString);
+      L.SubItems.Add(Indicador(EstadoFinanceiro(Q.FieldByName('FIN_QTD').AsInteger,
+        Q.FieldByName('FIN_BAIXAS').AsInteger,Q.FieldByName('FIN_CANCELADOS').AsInteger)));
       L.SubItems.Add(Q.FieldByName('ITENS').AsString);
       L.SubItems.Add(FormatFloat('#,##0.00',Q.FieldByName('TOTAL').AsCurrency,FBR));
       if (Alvo=nil) or (Q.FieldByName('ID').AsInteger=Selecionar) then Alvo := L;
@@ -295,8 +364,80 @@ begin
   MostrarItens;
 end;
 
-procedure TfrmPedidos.ModoEdicao(Ativo: Boolean);
+procedure TfrmPedidos.FinanceiroClick(Sender: TObject);
+var
+  Plano: TPlanoVenda;
+  Tela: TfrmGestaoTitulos;
 begin
+  if FEditando or (FID<=0) then Exit;
+  try
+    if Sender=btnGerar then
+    begin
+      Plano := Default(TPlanoVenda);
+      Plano.Pedido := FID;
+      Plano.Emissao := Trunc(Emissao.Date);
+      Plano.Total := TPedido.Total(FLinhas);
+      if GerarFinanceiro(Self,Plano,NomeCliente.Text,Financeiro) then
+        ShowMessage('Títulos gerados. Use Consultar títulos para conferir as parcelas.');
+    end
+    else
+    begin
+      Tela := TfrmGestaoTitulos.Create(Self);
+      try
+        Tela.Servico := Titulos;
+        Tela.cbOperacao.ItemIndex := 2;
+        Tela.cbOrigem.ItemIndex := 2;
+        Tela.edPedido.Text := IntToStr(FID);
+        Tela.ShowModal;
+      finally
+        Tela.Free;
+      end;
+    end;
+  finally
+    Exibir(FID);
+  end;
+end;
+
+procedure TfrmPedidos.MostrarFinanceiro(const Dados: TResumoRecebiveis; Estado: TEstadoRecebiveis);
+begin
+  ValorVenda.Caption := 'R$ '+FormatFloat('#,##0.00',TPedido.Total(FLinhas),FBR);
+  ValorRecebido.Caption := 'R$ '+FormatFloat('#,##0.00',Dados.Recebido,FBR);
+  ValorSaldo.Caption := 'R$ '+FormatFloat('#,##0.00',Dados.Saldo,FBR);
+  ParcelasPagas.Font.Color := CorFinanceiro[Estado];
+  Progresso.Position := Round(Dados.Percentual*100);
+  PercentualPago.Caption := FormatFloat('0.00',Dados.Percentual,FBR)+'%';
+  ParcelasPagas.Caption := Format('Parcelas recebidas: %d de %d',[Dados.Baixados,Dados.Quantidade]);
+  if Estado in [erNaoGerado,erCancelado] then
+  begin
+    ParcelasPagas.Caption := Indicador(Estado);
+    PercentualPago.Caption := '';
+    if Estado=erNaoGerado then
+    begin
+      ValorRecebido.Caption := '—';
+      ValorSaldo.Caption := '—';
+    end;
+  end;
+  if Assigned(Pedidos.Selected) and (Pedidos.Selected.SubItems.Count>=4) and
+     (Pedidos.Selected.Caption=IntToStr(FID)) and (Pedidos.Selected.SubItems[3]<>Indicador(Estado)) then
+    Pedidos.Selected.SubItems[3] := Indicador(Estado);
+end;
+
+procedure TfrmPedidos.ModoEdicao(Ativo: Boolean);
+var
+  EstadoFin: TEstadoRecebiveis;
+begin
+  var Dados := Default(TResumoRecebiveis);
+  PainelFinanceiro.Visible := not Ativo and (FID>0);
+  Total.Visible := not PainelFinanceiro.Visible;
+  if PainelFinanceiro.Visible then Dados := Financeiro.Resumo(FID);
+  EstadoFin := EstadoFinanceiro(Dados.Quantidade,Dados.Baixados,Dados.Cancelados);
+  if PainelFinanceiro.Visible then MostrarFinanceiro(Dados,EstadoFin);
+  Salvar.Visible := Ativo;
+  Desfazer.Visible := Ativo;
+  btnGerar.Visible := not Ativo;
+  btnTitulos.Visible := not Ativo;
+  btnGerar.Enabled := PodeGerarFinanceiro(FSituacao,EstadoFin);
+  btnTitulos.Enabled := (FID>0) and (EstadoFin<>erNaoGerado);
   FEditando := Ativo;
   Busca.Enabled := not Ativo;
   Filtro.Enabled := not Ativo;
@@ -305,7 +446,7 @@ begin
   Novo.Enabled := not Ativo;
   Editar.Enabled := not Ativo and (FID > 0) and PodeAlterarPedido(FSituacao, 'RASCUNHO', FID, Length(FLinhas));
   Confirmar.Enabled := not Ativo and PodeAlterarPedido(FSituacao, 'CONFIRMADO', FID, Length(FLinhas));
-  CancelarPedido.Enabled := not Ativo and PodeAlterarPedido(FSituacao, 'CANCELADO', FID, Length(FLinhas));
+  CancelarPedido.Enabled := not Ativo and not Dados.TemBaixa and PodeAlterarPedido(FSituacao, 'CANCELADO', FID, Length(FLinhas));
   De.Enabled := not Ativo;
   Ate.Enabled := not Ativo;
   Limpar.Enabled := not Ativo;
@@ -328,7 +469,9 @@ begin
   Remover.Visible := Ativo;
   if Ativo then Itens.Top := Adicionar.Top + Adicionar.Height + MulDiv(12,CurrentPPI,96)
   else Itens.Top := Obs.Top + Obs.Height + MulDiv(16,CurrentPPI,96);
-  Itens.Height := Total.Top - Itens.Top - MulDiv(10,CurrentPPI,96);
+  if PainelFinanceiro.Visible then
+    Itens.Height := PainelFinanceiro.Top - Itens.Top - MulDiv(10,CurrentPPI,96)
+  else Itens.Height := Total.Top - Itens.Top - MulDiv(10,CurrentPPI,96);
   Salvar.Enabled := Ativo;
   Desfazer.Enabled := Ativo;
   LimparItem;
@@ -338,8 +481,9 @@ begin
   Titulo.Font.Color := CorEstado(FSituacao);
   if Ativo then Ajuda.Caption := 'Adicione os itens e salve o rascunho. Para alterar uma linha, use duplo clique.'
   else if FSituacao='RASCUNHO' then Ajuda.Caption := 'Confira os itens. Após confirmar, o pedido ficará bloqueado para edição.'
-  else if FSituacao='CONFIRMADO' then Ajuda.Caption := 'Pedido confirmado. O cancelamento é definitivo e preserva os itens.'
-  else if FSituacao='CANCELADO' then Ajuda.Caption := 'Pedido cancelado. Os dados estão disponíveis apenas para consulta.'
+  else if Dados.TemBaixa then Ajuda.Caption := 'Financeiro: '+DescricaoFinanceira[EstadoFin]+'   |   Cancelamento bloqueado por baixa.'
+  else if FSituacao='CONFIRMADO' then Ajuda.Caption := 'Financeiro: '+DescricaoFinanceira[EstadoFin]+'   |   Pedido confirmado e bloqueado para edição.'
+  else if FSituacao='CANCELADO' then Ajuda.Caption := 'Financeiro: '+DescricaoFinanceira[EstadoFin]+'   |   Pedido cancelado. Apenas consulta.'
   else Ajuda.Caption := 'Nenhum pedido encontrado. Revise os filtros ou clique em Novo pedido.';
 end;
 
@@ -621,6 +765,14 @@ begin
     TituloAcao := 'Cancelar pedido';
     Estado := 'CANCELADO';
     Pergunta := 'Cancelar definitivamente o pedido %d?';
+    var EstadoFin := Financeiro.Situacao(FID);
+    if EstadoFin=erAberto then
+      Pergunta := 'Cancelar definitivamente o pedido %d e os títulos em aberto vinculados?';
+    if EstadoFin in [erRecebido,erParcial] then
+    begin
+      ShowMessage('O pedido possui título baixado. Regularize o financeiro antes de cancelar.');
+      Exit;
+    end;
   end;
   if ConfirmarAcao(TituloAcao, Format(Pergunta,[FID])) then
     Atualizar(Estado);
