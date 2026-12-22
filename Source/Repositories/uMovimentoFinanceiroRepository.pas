@@ -55,6 +55,7 @@ begin
       M.DataHora := Q.FieldByName('DATA_HORA').AsDateTime;
       M.Pagamento := Q.FieldByName('DATA_PAGAMENTO').AsDateTime;
       M.Tipo := Q.FieldByName('TIPO_MOVIMENTO').AsString;
+      M.Detalhes := Q.FieldByName('DETALHES_MANUAIS').AsString;
       M.Motivo := Q.FieldByName('JUSTIFICATIVA').AsString;
       M.Principal := Q.FieldByName('VALOR_ORIGINAL').AsCurrency;
       M.Juros := Q.FieldByName('VALOR_JUROS').AsCurrency;

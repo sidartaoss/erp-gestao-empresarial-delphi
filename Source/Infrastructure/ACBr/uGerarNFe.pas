@@ -110,7 +110,7 @@ begin
       finNFe := fnNormal;
       indFinal := cfConsumidorFinal;
       indPres := pcPresencial;
-      verProc := 'ERP 2.9.0';
+      verProc := 'ERP 2.10.0-dev';
     end;
     Pessoa(Empresa,'E');
     Pessoa(Cliente,'C');

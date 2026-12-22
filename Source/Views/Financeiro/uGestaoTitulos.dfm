@@ -1,10 +1,10 @@
 object frmGestaoTitulos: TfrmGestaoTitulos
   Left = 0
   Top = 0
-  BorderStyle = bsDialog
+  BorderStyle = bsSizeable
   Caption = 'Gest'#227'o de Contas a Pagar e a Receber'
-  ClientHeight = 480
-  ClientWidth = 960
+  ClientHeight = 590
+  ClientWidth = 1040
   Color = 16447734
   Font.Charset = DEFAULT_CHARSET
   Font.Color = 4665627
@@ -45,7 +45,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object lblOriginal: TLabel
     Left = 22
-    Top = 325
+    Top = 435
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 18
     AutoSize = False
@@ -55,7 +56,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object valorOriginal: TLabel
     Left = 22
-    Top = 345
+    Top = 455
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 25
     AutoSize = False
@@ -70,7 +72,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object lblPago: TLabel
     Left = 206
-    Top = 325
+    Top = 435
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 18
     AutoSize = False
@@ -80,7 +83,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object valorPago: TLabel
     Left = 206
-    Top = 345
+    Top = 455
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 25
     AutoSize = False
@@ -95,7 +99,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object lblJuros: TLabel
     Left = 390
-    Top = 325
+    Top = 435
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 18
     AutoSize = False
@@ -105,7 +110,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object valorJuros: TLabel
     Left = 390
-    Top = 345
+    Top = 455
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 25
     AutoSize = False
@@ -120,7 +126,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object lblSaldo: TLabel
     Left = 574
-    Top = 325
+    Top = 435
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 18
     AutoSize = False
@@ -130,7 +137,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object valorSaldo: TLabel
     Left = 574
-    Top = 345
+    Top = 455
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 25
     AutoSize = False
@@ -145,7 +153,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object lblTotal: TLabel
     Left = 758
-    Top = 325
+    Top = 435
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 18
     AutoSize = False
@@ -155,7 +164,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object valorTotal: TLabel
     Left = 758
-    Top = 345
+    Top = 455
+    Anchors = [akLeft, akBottom]
     Width = 175
     Height = 25
     AutoSize = False
@@ -170,12 +180,14 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object lblProgresso: TLabel
     Left = 22
-    Top = 376
+    Top = 486
+    Anchors = [akLeft, akBottom]
     Caption = 'Principal quitado'
   end
   object barraPrincipal: TProgressBar
     Left = 22
-    Top = 398
+    Top = 508
+    Anchors = [akLeft, akBottom]
     Width = 916
     Height = 12
     Max = 10000
@@ -236,9 +248,9 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     TabOrder = 3
   end
   object btnBuscar: TButton
-    Left = 780
+    Left = 774
     Top = 30
-    Width = 160
+    Width = 116
     Height = 32
     Caption = '&Buscar'
     TabOrder = 4
@@ -271,11 +283,113 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     NumbersOnly = True
     MaxLength = 10
   end
+  object lblDocumento: TLabel
+    Left = 492
+    Top = 80
+    Caption = 'Documento'
+  end
+  object edDocumento: TEdit
+    Left = 570
+    Top = 76
+    Width = 125
+    Height = 25
+    MaxLength = 20
+  end
+  object btnNovoManual: TButton
+    Left = 20
+    Top = 112
+    Width = 135
+    Height = 31
+    Caption = 'Novo t'#237'tulo'
+    OnClick = ManualClick
+  end
+  object btnEditarManual: TButton
+    Left = 165
+    Top = 112
+    Width = 135
+    Height = 31
+    Caption = 'Editar t'#237'tulo'
+    OnClick = ManualClick
+  end
+  object btnCancelarManual: TButton
+    Left = 310
+    Top = 112
+    Width = 145
+    Height = 31
+    Caption = 'Cancelar t'#237'tulo'
+    OnClick = ManualClick
+  end
+  object lblManual: TLabel
+    Left = 470
+    Top = 109
+    Width = 550
+    Height = 22
+    AutoSize = False
+    ShowAccelChar = False
+    EllipsisPosition = epEndEllipsis
+    ShowHint = True
+  end
+  object lblBloqueio: TLabel
+    Left = 470
+    Top = 131
+    Width = 550
+    Height = 21
+    AutoSize = False
+    Font.Color = 2323292
+    Font.Name = 'Segoe UI'
+    Font.Height = -13
+    ParentFont = False
+  end
+  object btnLimpar: TButton
+    Left = 902
+    Top = 30
+    Width = 118
+    Height = 32
+    Caption = 'Limpar'
+    OnClick = LimparClick
+  end
+  object edPessoa: TEdit
+    Left = 706
+    Top = 76
+    Width = 190
+    Height = 25
+    TextHint = 'Cliente / fornecedor'
+    MaxLength = 120
+  end
+  object chkOcultar: TCheckBox
+    Left = 903
+    Top = 78
+    Width = 126
+    Height = 21
+    Caption = 'Ocultar cancelados'
+  end
+  object lblReceber: TLabel
+    Left = 20
+    Top = 381
+    Width = 1000
+    Height = 21
+    Anchors = [akLeft, akRight, akBottom]
+    AutoSize = False
+    ShowHint = True
+    EllipsisPosition = epEndEllipsis
+  end
+  object lblPagar: TLabel
+    Left = 20
+    Top = 404
+    Width = 1000
+    Height = 21
+    Anchors = [akLeft, akRight, akBottom]
+    AutoSize = False
+    ShowHint = True
+    EllipsisPosition = epEndEllipsis
+  end
   object gridTitulos: TDBGrid
     Left = 20
-    Top = 116
-    Width = 920
-    Height = 200
+    Top = 158
+    Width = 1000
+    Height = 216
+    Anchors = [akLeft, akTop, akRight, akBottom]
+    ShowHint = True
     DataSource = dsLancamentos
     Options = [dgTitles, dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgTitleClick]
     ReadOnly = True
@@ -357,13 +471,14 @@ object frmGestaoTitulos: TfrmGestaoTitulos
       item
         FieldName = 'STATUS'
         Title.Caption = 'Situa'#231#227'o'
-        Width = 103
+        Width = 114
         Visible = True
       end>
   end
   object btnBaixar: TButton
     Left = 20
-    Top = 428
+    Top = 538
+    Anchors = [akLeft, akBottom]
     Width = 160
     Height = 32
     Caption = 'Baixar &t'#237'tulo'
@@ -372,7 +487,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object btnValidarBoleto: TButton
     Left = 192
-    Top = 428
+    Top = 538
+    Anchors = [akLeft, akBottom]
     Width = 160
     Height = 32
     Caption = 'Preparar b&oleto'
@@ -381,7 +497,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object btnEstorno: TButton
     Left = 364
-    Top = 428
+    Top = 538
+    Anchors = [akLeft, akBottom]
     Width = 160
     Height = 32
     Caption = '&Estornar baixa'
@@ -390,7 +507,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object btnHistorico: TButton
     Left = 536
-    Top = 428
+    Top = 538
+    Anchors = [akLeft, akBottom]
     Width = 160
     Height = 32
     Caption = '&Hist'#243'rico'
@@ -399,7 +517,8 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object btnFechar: TButton
     Left = 812
-    Top = 428
+    Top = 538
+    Anchors = [akLeft, akBottom]
     Width = 128
     Height = 32
     Cancel = True
@@ -410,18 +529,18 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   object qryLancamentos: TFDQuery
     Connection = DataModule2.FDConnection1
     Left = 680
-    Top = 246
+    Top = 288
   end
   object dsLancamentos: TDataSource
     DataSet = qryLancamentos
     OnDataChange = dsLancamentosDataChange
     Left = 784
-    Top = 246
+    Top = 288
   end
   object ACBrValidador1: TACBrValidador
     IgnorarChar = './-'
     Left = 488
-    Top = 246
+    Top = 288
   end
   object ACBrBoleto1: TACBrBoleto
     Banco.TamanhoMaximoNossoNum = 10
@@ -440,6 +559,6 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     Configuracoes.WebService.Operacao = tpInclui
     Configuracoes.WebService.VersaoDF = '1.2'
     Left = 592
-    Top = 246
+    Top = 288
   end
 end

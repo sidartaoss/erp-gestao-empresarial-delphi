@@ -1,10 +1,74 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 296 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.9.0-296%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 374 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.10.0--dev-374%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.9.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.10.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+
+## Lançamentos financeiros manuais · v2.10.0-dev
+
+Com o ERP fechado, faça e valide um backup da base v2.9.0. Após a migração 16, verifique se há documentos manuais repetidos antes de criar os índices únicos.
+
+~~~sql
+select tipo, id_pessoa, upper(trim(numero_documento)), count(*)
+from lancamentos_financeiros
+where pedido_id is null and status <> 'CANCELADO'
+group by tipo, id_pessoa, upper(trim(numero_documento))
+having count(*) > 1
+~~~
+
+Resolva eventuais duplicidades antes de aplicar [17_LANCAMENTOS_MANUAIS.sql](Data/Migrations/17_LANCAMENTOS_MANUAIS.sql) uma única vez com Firebird 3 e `isql -b -n -ch UTF8`. Há um commit intermediário de estrutura. Em caso de falha, restaure o backup antes de repetir.
+
+1. Abra **Financeiro → Gestão de títulos → Novo título**. Escolha um fornecedor ativo para pagar ou um cliente ativo para receber.
+2. Informe documento, descrição, emissão, primeiro vencimento e valor. Para parcelar, defina até 120 parcelas e intervalo de 1 a 365 dias. Revise a prévia antes de salvar.
+3. Busque pelo documento. Confira R$ 100,00 em três parcelas de R$ 33,33, R$ 33,33 e R$ 33,34.
+4. Edite uma parcela e confira a atualização de todo o grupo em **Histórico**. A quantidade permanece fixa para preservar os títulos.
+5. Registre uma baixa parcial e confira o bloqueio de edição e cancelamento em todo o grupo. Estorne a baixa e cancele o grupo com justificativa. Confira o histórico de cada parcela. Títulos de pedidos continuam sob controle comercial.
+
+Use **Cliente / fornecedor** para buscar por parte do nome e combine com **Documento**. **Ocultar cancelados** fica indisponível na situação Cancelado. **Limpar** restaura a consulta geral. As duas linhas abaixo da grade consolidam as parcelas filtradas por operação e excluem canceladas. Pago e recebido incluem juros. O saldo principal considera apenas a dívida principal. O detalhamento inferior acompanha o título selecionado.
+
+### Lançamentos manuais em tela
+
+A pesquisa por documento e nome permite distinguir grupos de clientes diferentes. Os totais separam recebimentos de pagamentos. Na consulta abaixo, a NF-1001 foi quitada com R$ 24,75 de juros.
+
+![Gestão de títulos baixados com totais a receber e a pagar](docs/imagens/manual-totais.png)
+
+<details>
+<summary>Cadastro, baixa parcial e estorno</summary>
+
+Em **Novo título**, selecione a operação e a pessoa. Revise as parcelas antes de confirmar.
+
+![Cadastro de conta a pagar com fornecedor, vencimento e parcelamento](docs/imagens/manual-novo.png)
+
+Após a edição para três parcelas de R$ 400,00, uma baixa de R$ 150,00 quita 37,50% da primeira parcela e deixa R$ 250,00 em aberto.
+
+![Simulação da baixa parcial de REC-001-001](docs/imagens/manual-baixa-parcial.png)
+
+O estorno dessa baixa restabelece o saldo de R$ 400,00. A confirmação exibe a justificativa e o saldo previsto.
+
+![Revisão do estorno da baixa parcial](docs/imagens/manual-estorno.png)
+
+</details>
+
+<details>
+<summary>Cancelamento, histórico e filtros</summary>
+
+O cancelamento exige justificativa e afeta todas as parcelas do grupo selecionado.
+
+![Confirmação do cancelamento das três parcelas de REC-001](docs/imagens/manual-cancelar.png)
+
+O histórico por título preserva os valores de cada movimentação, desde o cadastro até o cancelamento.
+
+![Histórico com cadastro, alteração, baixa parcial, estorno e cancelamento](docs/imagens/manual-historico.png)
+
+A pesquisa por REC-001 mostra dois grupos de clientes distintos. As seis parcelas canceladas ficam fora dos totais.
+
+![Pesquisa por documento com títulos cancelados de dois clientes](docs/imagens/manual-cancelados.png)
+
+![Consulta sem títulos vencidos com grade vazia e ações desabilitadas](docs/imagens/manual-sem-resultados.png)
+
+</details>
 
 > **Atualização para v2.9.0** — Feche o ERP, faça e valide um backup da base v2.8.0. Aplique [15_BAIXAS_PARCIAIS.sql](Data/Migrations/15_BAIXAS_PARCIAIS.sql) uma única vez após a migração 14. Em seguida, aplique [16_STATUS_ESTORNO.sql](Data/Migrations/16_STATUS_ESTORNO.sql). Se já aplicou a 15, execute somente a 16. Use Firebird 3 e `isql -b -n -ch UTF8`. Em caso de falha, restaure o backup antes de repetir. Use o novo executável somente com a base atualizada.
 
@@ -503,28 +567,28 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**296 de 296 testes aprovados** na v2.9.0. As duas execuções locais terminaram sem falhas, erros, casos ignorados ou vazamentos reportados. A suíte ganhou 40 testes unitários e 22 de integração desde a v2.8.0. O selo é estático.
+**374 de 374 testes aprovados** na v2.10.0-dev. As execuções locais registraram zero falhas, erros, testes ignorados ou vazamentos reportados. Desde a v2.9.0, foram adicionados 54 testes unitários e 24 de integração. O selo é estático. A correção visual da consulta vazia foi validada na interface após essas execuções.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
-| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 230/230 | 0 | 0 |
-| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 66/66 | 0 | 0 |
+| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 284/284 | 0 | 0 |
+| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 90/90 | 0 | 0 |
 
 ### Integração com Firebird e DUnitX
 
-O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 66 testes de integração independentemente da suíte Win32.
+O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 90 testes de integração independentemente da suíte Win32.
 
 Cada caso acessa uma cópia descartável do banco de demonstração pelo Firebird 3 embarcado. Duas conexões FireDAC permitem verificar a visibilidade de um commit, o efeito de um rollback e conflitos de versão. A suíte também verifica cadastros, pedidos, baixa financeira e histórico fiscal local.
 
 Siga o [roteiro de preparação e execução](Tests/Integracao.md). O console apresenta o resultado e o DUnitX gera um relatório XML no formato NUnit.
 
-![DUnitX com duas conexões Firebird verificadas e 66 testes de integração aprovados](docs/imagens/testes-integracao-firebird-66.png)
+![DUnitX com duas conexões Firebird verificadas e 90 testes de integração aprovados](docs/imagens/testes-integracao-firebird-90.png)
 
 ### Testes unitários
 
-Na execução local da suíte Win32, o DUnitX registrou **230 testes aprovados de 230**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
+Na execução local da suíte Win32, o DUnitX registrou **284 testes aprovados de 284**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
 
-![DUnitX com 230 testes encontrados e 230 aprovados](docs/imagens/testes-dunitx-230.png)
+![DUnitX com 284 testes encontrados e 284 aprovados](docs/imagens/testes-dunitx-284.png)
 
 Consulte o [exemplo de injeção de dependências](docs/arquitetura.md#injeção-de-dependências) para comparar a gravação de um pedido na aplicação e nos testes.
 
@@ -575,7 +639,7 @@ A taxa de aprovação mede os casos executados. A cobertura de linhas de código
 
 ### Como executar
 
-Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 230 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 284 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
 
 A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
 

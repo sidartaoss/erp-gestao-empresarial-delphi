@@ -2,27 +2,32 @@
 
 interface
 
-uses System.Classes, uMovimentoFinanceiro;
+uses System.Classes, uMovimentoFinanceiro, uLancamentoFinanceiro, uParcela;
+
+function RevisarParcelas(Dono: TComponent; const D: TLancamentoManual;
+  const Plano: TParcelas; const Pessoa, Operacao: string): Boolean;
 
 function ConfirmarMovimento(Dono: TComponent; const Referencia,Pessoa,Acao,Resumo,
   Resultado,Observacao: string; Estorno: Boolean): Boolean;
 procedure MostrarHistorico(Dono: TComponent; const Referencia, Pessoa: string;
   const Lista: TMovimentos);
+function JustificarCancelamento(Dono: TComponent; const Referencia,Pessoa,Valores: string;
+  out Motivo: string): Boolean;
 function SolicitarMotivo(Dono: TComponent; const Referencia, Pessoa, Valores: string;
   out Motivo: string): Boolean;
 
 implementation
 
-uses Winapi.Windows, System.SysUtils, System.Types, System.UITypes,
-  Vcl.Forms, Vcl.Controls, Vcl.Graphics, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Grids;
+uses System.RegularExpressions, Winapi.Windows, System.SysUtils, System.Types, System.UITypes,
+  Vcl.Forms, Vcl.Controls, Vcl.Graphics, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Grids, Vcl.ComCtrls;
 
 const
   Azul = $00503118;
   Fundo = $00F8F5F2;
   Vermelho = $002F249B;
-  Tipos: array[0..6] of string = ('','GERACAO','BAIXA','ESTORNO','CANCELAMENTO','MIGRACAO','PARCIAL');
-  Nomes: array[0..6] of string = ('Todas as movimentações','Geração','Quitação','Estorno','Cancelamento','Migração','Baixa parcial');
-  Cores: array[0..6] of TColor = (Azul,$00934D13,$004F6700,Vermelho,$00005A8C,$00645A50,$00005A8C);
+  Tipos: array[0..8] of string = ('','GERACAO','BAIXA','ESTORNO','CANCELAMENTO','MIGRACAO','PARCIAL','ALTERACAO','MANUAL');
+  Nomes: array[0..8] of string = ('Todas as movimentações','Geração','Quitação','Estorno','Cancelamento','Migração','Baixa parcial','Alteração','Cadastro manual');
+  Cores: array[0..8] of TColor = (Azul,$00934D13,$004F6700,Vermelho,$00005A8C,$00645A50,$00005A8C,$00993377,$00934D13);
 
 type
   TJanelaFinanceira = class(TForm)
@@ -186,6 +191,38 @@ begin
   C.Font.Assign(Grade.Font);
 end;
 
+function DetalhesVisuais(const Dados: string; const BR: TFormatSettings): string;
+var
+  Separador: Integer;
+  function Bloco(const S: string): string;
+  var
+    M: TMatch;
+    Operacao, Complemento: string;
+    Valor: Currency;
+  begin
+    Result := S;
+    M := TRegEx.Match(S,'(?s)^(?:Documento )?(.+?) \| ([PR]) \| Pessoa #(\d+) \| Emissao '+
+      '(\d{4})-(\d\d)-(\d\d) \| Vencimento (\d{4})-(\d\d)-(\d\d) \| R\$ ([\d.]+) \| (.*)$');
+    if not M.Success then Exit;
+    if not TryStrToCurr(M.Groups[10].Value,Valor,TFormatSettings.Create('en-US')) then Exit;
+    if M.Groups[2].Value='R' then Operacao := 'A receber • Cliente'
+    else Operacao := 'A pagar • Fornecedor';
+    Complemento := M.Groups[11].Value;
+    if Complemento.EndsWith(' | ') then Delete(Complemento,Length(Complemento)-2,3);
+    Result := M.Groups[1].Value+'    |    '+Operacao+' #'+M.Groups[3].Value+
+      '    |    R$ '+FormatCurr('#,##0.00',Valor,BR)+sLineBreak+
+      'Emissão '+M.Groups[6].Value+'/'+M.Groups[5].Value+'/'+M.Groups[4].Value+
+      '    |    Vencimento '+M.Groups[9].Value+'/'+M.Groups[8].Value+'/'+M.Groups[7].Value;
+    if Complemento<>'' then Result := Result+sLineBreak+Complemento;
+  end;
+begin
+  Separador := Pos(sLineBreak+'Depois: Documento ',Dados);
+  if Dados.StartsWith('Antes: ') and (Separador>0) then
+    Result := 'ANTES'+sLineBreak+Bloco(Copy(Dados,8,Separador-8))+sLineBreak+sLineBreak+
+      'DEPOIS'+sLineBreak+Bloco(Copy(Dados,Separador+Length(sLineBreak+'Depois: '),MaxInt))
+  else Result := Bloco(Dados);
+end;
+
 procedure THistoricoTitulo.Atualizar(Linha: Integer);
 var
   M: TMovimentoFinanceiro;
@@ -229,6 +266,7 @@ begin
     Texto.Lines.Add('Justificativa do estorno');
     Texto.Lines.Add(M.Motivo);
   end;
+  if M.Detalhes<>'' then Texto.Lines.Add(DetalhesVisuais(M.Detalhes,BR));
   Texto.SelStart := 0;
 end;
 
@@ -288,7 +326,9 @@ begin
   Dados := Copy(Lista,0,Length(Lista));
   for I := 0 to High(Dados) do
     if (Dados[I].Tipo='BAIXA') and Dados[I].TemSaldo and (Dados[I].Depois>0) then
-      Dados[I].Tipo := 'PARCIAL';
+      Dados[I].Tipo := 'PARCIAL'
+    else if (Dados[I].Tipo='GERACAO') and (Dados[I].Detalhes<>'') then
+      Dados[I].Tipo := 'MANUAL';
   BR := TFormatSettings.Create('pt-BR');
   Montar('Histórico financeiro',Referencia,880,520);
   Barra := TPanel.Create(Self);
@@ -397,6 +437,69 @@ begin
   ActiveControl := Entrada;
 end;
 
+function RevisarParcelas(Dono: TComponent; const D: TLancamentoManual;
+  const Plano: TParcelas; const Pessoa, Operacao: string): Boolean;
+var
+  F: TJanelaFinanceira;
+  Lista: TListView;
+  Item: TListItem;
+  Acao: string;
+  I: Integer;
+  BR: TFormatSettings;
+  Voltar: TButton;
+  procedure Coluna(const Nome: string; W: Integer; Alinhar: TAlignment);
+  begin
+    with Lista.Columns.Add do
+    begin
+      Caption := Nome;
+      Width := F.Px(W);
+      Alignment := Alinhar;
+    end;
+  end;
+begin
+  BR := TFormatSettings.Create('pt-BR');
+  if D.ID=0 then Acao := 'Salvar lançamento' else Acao := 'Alterar todo o grupo';
+  F := TJanelaFinanceira.CreateNew(Dono);
+  try
+    F.BorderStyle := bsDialog;
+    F.Montar(Acao,Operacao+'    |    '+D.Documento,610,390);
+    F.Rotulo(F,16,54,578,Pessoa).Font.Style := [fsBold];
+    F.Rotulo(F,16,80,578,D.Descricao);
+    Lista := TListView.Create(F);
+    Lista.Parent := F;
+    Lista.SetBounds(F.Px(16),F.Px(107),F.Px(578),F.Px(180));
+    Lista.ViewStyle := vsReport;
+    Lista.ReadOnly := True;
+    Lista.RowSelect := True;
+    Lista.ColumnClick := False;
+    Coluna('Parcela',80,taLeftJustify);
+    Coluna('Documento',184,taLeftJustify);
+    Coluna('Vencimento',112,taLeftJustify);
+    Coluna('Valor (R$)',174,taRightJustify);
+    for I := 0 to High(Plano) do
+    begin
+      Item := Lista.Items.Add;
+      Item.Caption := Format('%d/%d',[I+1,Length(Plano)]);
+      Item.SubItems.Add(D.Numero(I+1));
+      Item.SubItems.Add(FormatDateTime('dd/mm/yyyy',Plano[I].Vencimento,BR));
+      Item.SubItems.Add(FormatCurr('#,##0.00',Plano[I].Valor,BR));
+    end;
+    with F.Rotulo(F,16,301,578,'Total   R$ '+FormatCurr('#,##0.00',D.Plano.Total,BR)) do
+    begin
+      Font.Style := [fsBold];
+      Font.Color := $004F6700;
+      Alignment := taRightJustify;
+    end;
+    F.Botao(F,262,342,200,Acao,mrOk);
+    Voltar := F.Botao(F,474,342,120,'Voltar',mrCancel);
+    Voltar.Cancel := True;
+    F.ActiveControl := Voltar;
+    Result := F.ShowModal=mrOk;
+  finally
+    F.Free;
+  end;
+end;
+
 function ConfirmarMovimento(Dono: TComponent; const Referencia,Pessoa,Acao,Resumo,
   Resultado,Observacao: string; Estorno: Boolean): Boolean;
 var
@@ -439,6 +542,24 @@ begin
   Tela := THistoricoTitulo.CreateNew(Dono);
   try
     Tela.Abrir(Referencia,Pessoa,Lista);
+  finally
+    Tela.Free;
+  end;
+end;
+
+function JustificarCancelamento(Dono: TComponent; const Referencia,Pessoa,Valores: string;
+  out Motivo: string): Boolean;
+var
+  Tela: TJustificativa;
+begin
+  Tela := TJustificativa.CreateNew(Dono);
+  try
+    Tela.Preparar(Referencia,Pessoa,Valores);
+    Tela.Caption := 'Justificativa do cancelamento';
+    Tela.Aviso.Caption := 'O cancelamento mantém o histórico e afeta todas as parcelas deste lançamento.';
+    Tela.Continuar.Caption := 'Revisar';
+    Result := Tela.ShowModal=mrOk;
+    if Result then Motivo := Trim(Tela.Entrada.Text);
   finally
     Tela.Free;
   end;

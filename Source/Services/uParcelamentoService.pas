@@ -8,6 +8,7 @@ const
   DescricaoFinanceira: array[TEstadoRecebiveis] of string =
     ('Não gerado','Em aberto','Parcialmente recebido','Recebido','Cancelado');
 
+function CalcularParcelas(const Plano: TPlanoVenda): TParcelas;
 function Parcelar(const Plano: TPlanoVenda): TParcelas;
 function EstadoFinanceiro(Quantidade, Baixados, Cancelados: Integer; Parciais: Integer = 0): TEstadoRecebiveis;
 function PodeGerarFinanceiro(const Comercial: string; Financeiro: TEstadoRecebiveis): Boolean;
@@ -34,6 +35,12 @@ implementation
 uses System.SysUtils;
 
 function Parcelar(const Plano: TPlanoVenda): TParcelas;
+begin
+  if Plano.Pedido<=0 then raise EArgumentException.Create('Confira o pedido.');
+  Result := CalcularParcelas(Plano);
+end;
+
+function CalcularParcelas(const Plano: TPlanoVenda): TParcelas;
 var
   I: Integer;
   Centavos, Base: Int64;
@@ -41,8 +48,8 @@ var
 begin
   with Plano do
   begin
-    if (Pedido <= 0) or (Total <= 0) or (Total >= 10000000000000) then
-      raise EArgumentException.Create('Confira o pedido e o valor total.');
+    if (Total <= 0) or (Total >= 10000000000000) then
+      raise EArgumentException.Create('Confira o valor total.');
     if (Quantidade < 1) or (Quantidade > 120) then
       raise EArgumentException.Create('Informe de 1 a 120 parcelas.');
     if (Emissao <= 0) or (Trunc(Primeiro) < Trunc(Emissao)) then

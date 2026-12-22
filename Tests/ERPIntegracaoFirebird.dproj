@@ -111,7 +111,10 @@
         <DCCReference Include="..\Source\Models\uPagamentoParcial.pas"/>
         <DCCReference Include="..\Source\Models\uMovimentoFinanceiro.pas"/>
         <DCCReference Include="..\Source\Models\uParcela.pas"/>
+        <DCCReference Include="..\Source\Models\uLancamentoFinanceiro.pas"/>
+        <DCCReference Include="..\Source\Contracts\uContratosFinanceiros.pas"/>
         <DCCReference Include="..\Source\Services\uBaixaFinanceiraService.pas"/>
+        <DCCReference Include="..\Source\Services\uLancamentoFinanceiroService.pas"/>
         <DCCReference Include="..\Source\Services\uEstornoFinanceiroService.pas"/>
         <DCCReference Include="..\Source\Services\uParcelamentoService.pas"/>
         <DCCReference Include="..\Source\Repositories\uPedidoFinanceiroRepository.pas"/>
@@ -119,6 +122,7 @@
         <DCCReference Include="..\Source\Repositories\uEnderecoRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uMovimentoFinanceiroRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uFinanceiroRepository.pas"/>
+        <DCCReference Include="..\Source\Repositories\uLancamentoFinanceiroRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uFiscalRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uPedidoRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uPessoaRepository.pas"/>
