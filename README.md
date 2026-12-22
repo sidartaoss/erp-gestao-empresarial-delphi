@@ -1,10 +1,10 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 198 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.7.0--dev-198%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 198 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.7.0-198%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.7.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.7.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
 ## Menu principal
 
@@ -313,7 +313,7 @@ Na consulta, a ficha mostra os dados em modo de leitura. O resumo conta produtos
 
 ### Gerar contas a receber pelo pedido
 
-Antes de usar a v2.7.0-dev em uma base v2.6.0, faça backup e aplique [13_PEDIDO_FINANCEIRO.sql](Data/Migrations/13_PEDIDO_FINANCEIRO.sql) uma única vez após o script 12, com Firebird 3 e `isql -b -n -ch UTF8`. Os títulos antigos permanecem manuais.
+Antes de usar a v2.7.0 em uma base v2.6.0, faça backup e aplique [13_PEDIDO_FINANCEIRO.sql](Data/Migrations/13_PEDIDO_FINANCEIRO.sql) uma única vez após o script 12, com Firebird 3 e `isql -b -n -ch UTF8`. Os títulos antigos permanecem manuais.
 
 1. Em **Pedidos de venda (F7)**, selecione um pedido confirmado sem financeiro. A confirmação comercial mantém a geração de títulos como uma ação separada.
 2. Clique em **Gerar financeiro**. À vista gera um título em aberto com vencimento na emissão. A prazo aceita de 1 a 120 parcelas. Para parcela única a prazo, escolha uma data posterior à emissão. Para várias, escolha um intervalo fixo de 1 a 365 dias.
@@ -438,7 +438,7 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**198 de 198 testes aprovados** em duas execuções locais da v2.7.0-dev. O selo estático reúne os resultados das duas suítes, sem falhas, erros, testes ignorados ou vazamentos reportados. A integração Comercial × Financeiro acrescentou 24 testes unitários de parcelamento e 10 de integração com Firebird.
+**198 de 198 testes aprovados** em duas execuções locais da v2.7.0. O selo estático reúne os resultados das duas suítes, sem falhas, erros, testes ignorados ou vazamentos reportados. A integração Comercial × Financeiro acrescentou 24 testes unitários de parcelamento e 10 de integração com Firebird.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
