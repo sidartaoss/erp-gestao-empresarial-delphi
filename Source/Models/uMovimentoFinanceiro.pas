@@ -6,7 +6,7 @@ type
   TMovimentoFinanceiro = record
     ID, Origem: Integer;
     DataHora, Pagamento: TDateTime;
-    Tipo, Motivo: string;
+    Tipo, Motivo, Detalhes: string;
     Principal, Juros, Valor, Amortizado, Antes, Depois, Pendente: Currency;
     TemSaldo: Boolean;
   end;

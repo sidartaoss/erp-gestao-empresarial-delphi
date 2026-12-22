@@ -3,7 +3,7 @@
 interface
 
 uses
-  uEstornoFinanceiroService, uFinanceiroService, Winapi.Windows, Winapi.Messages, System.SysUtils, System.UITypes, System.Math, System.Classes, Vcl.Graphics,
+  uLancamentoFinanceiroService, uLancamentoFinanceiro, uEstornoFinanceiroService, uFinanceiroService, Winapi.Windows, Winapi.Messages, System.SysUtils, System.UITypes, System.Math, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, FireDAC.Stan.Intf, FireDAC.Stan.Option,
   FireDAC.Stan.Param, FireDAC.Stan.Error, FireDAC.DatS, FireDAC.Phys.Intf,
   FireDAC.DApt.Intf, FireDAC.Stan.Async, FireDAC.DApt, Data.DB,
@@ -12,6 +12,16 @@ uses
 
 type
   TfrmGestaoTitulos = class(TForm)
+    edPessoa: TEdit;
+    chkOcultar: TCheckBox;
+    btnLimpar: TButton;
+    lblBloqueio, lblReceber, lblPagar: TLabel;
+    lblDocumento: TLabel;
+    edDocumento: TEdit;
+    lblManual: TLabel;
+    btnNovoManual: TButton;
+    btnEditarManual: TButton;
+    btnCancelarManual: TButton;
     qryLancamentos: TFDQuery;
     dsLancamentos: TDataSource;
     lblOrigem: TLabel;
@@ -47,6 +57,9 @@ type
     btnFechar: TButton;
     ACBrValidador1: TACBrValidador;
     ACBrBoleto1: TACBrBoleto;
+    procedure LimparClick(Sender: TObject);
+    procedure GradeMouseMove(Sender: TObject; Shift: TShiftState; X,Y: Integer);
+    procedure ManualClick(Sender: TObject);
     procedure EstornoClick(Sender: TObject);
     procedure HistoricoClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -58,11 +71,15 @@ type
     procedure btnBaixarClick(Sender: TObject);
     procedure btnValidarBoletoClick(Sender: TObject);
   public
+    Manuais: TServicoManual;
     SomenteHistorico: Boolean;
     Movimentos: IEstornoFinanceiroService;
     Servico: IFinanceiroService;
   private
     FFormato: TFormatSettings;
+    procedure AjustarGrade(Sender: TObject);
+    procedure MostrarTotais;
+    procedure FiltroSituacao(Sender: TObject);
     procedure AtualizarMovimento(ID: Integer; const Mensagem: string);
     procedure ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
     function ReferenciaTitulo: string;
@@ -79,7 +96,153 @@ implementation
 
 {$R *.dfm}
 
-uses uBaixaFinanceira, uJanelasFinanceiras, uFinanceiroRepository, uDMConexao, uDocumentos;
+uses uCadastroTitulo, uBaixaFinanceira, uJanelasFinanceiras, uFinanceiroRepository, uDMConexao, uDocumentos;
+
+type
+  TGradeConsulta = class(TDBGrid);
+
+procedure TfrmGestaoTitulos.GradeMouseMove(Sender: TObject; Shift: TShiftState; X,Y: Integer);
+var
+  Celula: TGridCoord;
+  Linha, Anterior: Integer;
+  S: string;
+begin
+  S := '';
+  with TGradeConsulta(gridTitulos) do
+  begin
+    Celula := MouseCoord(X,Y);
+    Linha := Celula.Y-1;
+    if qryLancamentos.Active and (Linha>=0) and (Linha<DataLink.RecordCount) and
+      (Celula.X>=0) and (Celula.X<Columns.Count) then
+    begin
+      Anterior := DataLink.ActiveRecord;
+      try
+        DataLink.ActiveRecord := Linha;
+        if Assigned(Columns[Celula.X].Field) then S := Columns[Celula.X].Field.DisplayText;
+      finally
+        DataLink.ActiveRecord := Anterior;
+      end;
+    end;
+    if Hint<>S then
+    begin
+      Application.CancelHint;
+      Hint := S;
+    end;
+  end;
+end;
+
+procedure TfrmGestaoTitulos.AjustarGrade(Sender: TObject);
+var
+  I,W: Integer;
+begin
+  if (csDestroying in ComponentState) or (gridTitulos.Columns.Count<>11) then Exit;
+  W := gridTitulos.ClientWidth-16;
+  for I := 0 to gridTitulos.Columns.Count-1 do
+    if I<>5 then Dec(W,gridTitulos.Columns[I].Width);
+  gridTitulos.Columns[5].Width := Max(MulDiv(166,CurrentPPI,96),W);
+end;
+
+procedure TfrmGestaoTitulos.MostrarTotais;
+var
+  T: TTotaisConsulta;
+  procedure Linha(L: TLabel; const Nome,Acao: string; const V: TTotalOperacao);
+  begin
+    L.Caption := Format('%s  •  %d título(s) sem cancelados     |     Lançado %s     |     %s %s     |     Saldo principal %s',
+      [Nome,V.Parcelas,Moeda(V.Original),Acao,Moeda(V.Pago),Moeda(V.Saldo)]);
+    L.Hint := L.Caption;
+  end;
+begin
+  T := ConsolidarTitulos(qryLancamentos);
+  Linha(lblReceber,'A receber','Recebido',T.Receber);
+  Linha(lblPagar,'A pagar','Pago',T.Pagar);
+end;
+
+procedure TfrmGestaoTitulos.FiltroSituacao(Sender: TObject);
+begin
+  chkOcultar.Enabled := cbSituacao.ItemIndex<>6;
+  if not chkOcultar.Enabled then chkOcultar.Checked := False;
+end;
+
+procedure TfrmGestaoTitulos.LimparClick(Sender: TObject);
+begin
+  cbOrigem.ItemIndex := 0;
+  cbOperacao.ItemIndex := 0;
+  cbSituacao.ItemIndex := 0;
+  edPedido.Clear;
+  edDocumento.Clear;
+  edPessoa.Clear;
+  chkOcultar.Checked := False;
+  dtInicio.Checked := False;
+  dtFim.Checked := False;
+  btnBuscarClick(nil);
+end;
+
+procedure TfrmGestaoTitulos.ManualClick(Sender: TObject);
+var
+  D: TLancamentoManual;
+  ID: Integer;
+  Motivo, Ref, Pessoa, Total: string;
+begin
+  if (Manuais=nil) or SomenteHistorico then Exit;
+  D := Default(TLancamentoManual);
+  if Sender=btnNovoManual then
+  begin
+    if cbOperacao.ItemIndex=2 then D.Operacao := 'R' else D.Operacao := 'P';
+    D.Plano.Emissao := Date;
+    D.Plano.Primeiro := Date;
+    D.Plano.Quantidade := 1;
+    D.Plano.Intervalo := 30;
+  end
+  else
+  begin
+    if not btnEditarManual.Enabled then Exit;
+    with qryLancamentos do
+    begin
+      D.ID := FieldByName('ID').AsInteger;
+      D.Pessoa := FieldByName('ID_PESSOA').AsInteger;
+      D.Revisao := FieldByName('REVISAO').AsLargeInt;
+      D.Operacao := FieldByName('TIPO').AsString;
+      D.Documento := FieldByName('DOCUMENTO_BASE').AsString;
+      D.Descricao := FieldByName('DESCRICAO').AsString;
+      D.Observacao := FieldByName('OBSERVACAO').AsString;
+      D.Plano.Emissao := FieldByName('DATA_EMISSAO').AsDateTime;
+      D.Plano.Primeiro := FieldByName('PRIMEIRO').AsDateTime;
+      D.Plano.Quantidade := FieldByName('QTD_MANUAL').AsInteger;
+      D.Plano.Intervalo := FieldByName('INTERVALO_MANUAL').AsInteger;
+      D.Plano.Total := FieldByName('TOTAL_GRUPO').AsCurrency;
+      Pessoa := FieldByName('PESSOA').AsString;
+    end;
+  end;
+  try
+    if Sender=btnCancelarManual then
+    begin
+      Ref := 'Cancelar lançamento manual   |   '+D.Documento;
+      Total := Format('Todas as parcelas (%d)   •   %s',[D.Plano.Quantidade,Moeda(D.Plano.Total)]);
+      if not JustificarCancelamento(Self,Ref,Pessoa,Total,Motivo) then Exit;
+      if not ConfirmarMovimento(Self,Ref,Pessoa,'Cancelar lançamento',Total,
+        'Cancelamento definitivo de todo o grupo',Motivo,True) then Exit;
+      Manuais.Cancelar(D,Motivo);
+      AtualizarMovimento(D.ID,'Lançamento cancelado. '+D.Documento);
+      Exit;
+    end;
+    ID := CadastrarTitulo(Self,Manuais,D);
+    if ID=0 then Exit;
+    if D.ID=0 then
+    begin
+      cbOperacao.ItemIndex := 0;
+      cbSituacao.ItemIndex := 0;
+      cbOrigem.ItemIndex := 1;
+      edDocumento.Clear;
+      edPessoa.Clear;
+      edPedido.Clear;
+      dtInicio.Checked := False;
+      dtFim.Checked := False;
+    end;
+    AtualizarMovimento(ID,'Lançamento manual salvo. Título #'+IntToStr(ID));
+  except
+    on E: Exception do ShowMessage(E.Message);
+  end;
+end;
 
 function TfrmGestaoTitulos.ReferenciaTitulo: string;
 begin
@@ -171,6 +334,11 @@ end;
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
 begin
   FFormato := TFormatSettings.Create('pt-BR');
+  TGradeConsulta(gridTitulos).OnMouseMove := GradeMouseMove;
+  lblReceber.Font.Style := [fsBold];
+  lblReceber.Font.Color := $004F6700;
+  lblPagar.Font.Style := [fsBold];
+  lblPagar.Font.Color := $00005A8C;
   cbOrigem.ItemIndex := 0;
   cbOperacao.ItemIndex := 0;
   cbSituacao.ItemIndex := 0;
@@ -182,7 +350,15 @@ end;
 
 procedure TfrmGestaoTitulos.FormShow(Sender: TObject);
 begin
+  Constraints.MinWidth := Width;
+  Constraints.MinHeight := Height;
+  OnResize := AjustarGrade;
+  cbSituacao.OnChange := FiltroSituacao;
+  AjustarGrade(nil);
   if Movimentos=nil then raise Exception.Create('Serviço de movimentações ausente.');
+  btnNovoManual.Visible := Assigned(Manuais);
+  btnEditarManual.Visible := Assigned(Manuais);
+  btnCancelarManual.Visible := Assigned(Manuais);
   btnBaixar.Visible := not SomenteHistorico;
   btnEstorno.Visible := not SomenteHistorico;
   btnValidarBoleto.Visible := not SomenteHistorico;
@@ -202,10 +378,14 @@ begin
     ShowMessage('Informe um número de pedido válido.');
     Exit;
   end;
+  FiltroSituacao(nil);
+  lblReceber.Caption := '';
+  lblPagar.Caption := '';
   ConsultarTitulos(qryLancamentos, cbOperacao.ItemIndex, cbSituacao.ItemIndex,
-    dtInicio.Checked, dtFim.Checked, dtInicio.Date, dtFim.Date, cbOrigem.ItemIndex, StrToIntDef(edPedido.Text,0));
+    dtInicio.Checked, dtFim.Checked, dtInicio.Date, dtFim.Date, cbOrigem.ItemIndex, StrToIntDef(edPedido.Text,0),Trim(edDocumento.Text),Trim(edPessoa.Text),chkOcultar.Checked);
   with qryLancamentos do
   begin
+    MostrarTotais;
     FieldByName('TIPO').OnGetText := ExibirCampo;
     FieldByName('STATUS').OnGetText := ExibirCampo;
     FieldByName('DATA_VENCIMENTO').OnGetText := ExibirCampo;
@@ -218,6 +398,8 @@ end;
 
 procedure TfrmGestaoTitulos.ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
 begin
+  Text := '';
+  if not qryLancamentos.Active or qryLancamentos.IsEmpty or Sender.IsNull then Exit;
   Text := Trim(Sender.AsString);
   if Sender.FieldName = 'TIPO' then
   begin
@@ -240,7 +422,7 @@ procedure TfrmGestaoTitulos.gridTitulosDrawColumnCell(Sender: TObject;
 var
   Texto: string;
 begin
-  if (Column.FieldName <> 'STATUS') or (gdSelected in State) or
+  if (Column.FieldName <> 'STATUS') or
     not qryLancamentos.Active or qryLancamentos.IsEmpty then Exit;
   Texto := Column.Field.DisplayText;
   if (Texto='Parcial') or (Texto='Vence hoje') then gridTitulos.Canvas.Font.Color := $00005A8C
@@ -248,7 +430,12 @@ begin
   else if Texto = 'Baixado' then gridTitulos.Canvas.Font.Color := clGreen
   else if Texto = 'A vencer' then gridTitulos.Canvas.Font.Color := $00AA5500
   else if Texto='Cancelado' then gridTitulos.Canvas.Font.Color := clGray;
-  gridTitulos.DefaultDrawColumnCell(Rect, DataCol, Column, State);
+  with gridTitulos.Canvas do
+  begin
+    if gdSelected in State then Brush.Color := $00FFEBD9;
+    FillRect(Rect);
+    TextRect(Rect,Rect.Left+2,Rect.Top+1,'● '+Texto);
+  end;
   gridTitulos.Canvas.Font.Assign(gridTitulos.Font);
 end;
 
@@ -270,6 +457,11 @@ procedure TfrmGestaoTitulos.dsLancamentosDataChange(Sender: TObject; Field: TFie
 var
   Resumo: TResumoTitulo;
 begin
+  btnEditarManual.Enabled := False;
+  btnCancelarManual.Enabled := False;
+  lblManual.Caption := '';
+  lblBloqueio.Caption := '';
+  lblManual.Hint := '';
   btnEstorno.Enabled := False;
   btnHistorico.Enabled := False;
   btnBaixar.Enabled := False;
@@ -281,7 +473,33 @@ begin
   valorSaldo.Caption := '-';
   barraPrincipal.Position := 0;
   lblProgresso.Caption := 'Principal quitado —';
-  if not qryLancamentos.Active or qryLancamentos.IsEmpty then Exit;
+  if not qryLancamentos.Active then
+  begin
+    lblReceber.Caption := '';
+    lblPagar.Caption := '';
+    Exit;
+  end;
+  if qryLancamentos.IsEmpty then
+  begin
+    lblManual.Caption := 'Nenhum título encontrado com os filtros selecionados.';
+    Exit;
+  end;
+  with qryLancamentos do
+  begin
+    btnEditarManual.Enabled := Assigned(Manuais) and not FieldByName('GRUPO_MANUAL').IsNull and
+      (FieldByName('BLOQUEIOS').AsInteger=0);
+    btnCancelarManual.Enabled := btnEditarManual.Enabled;
+    if not FieldByName('PEDIDO_ID').IsNull then lblBloqueio.Caption := 'Origem comercial. Alterações pelo pedido.'
+    else
+    begin
+      lblManual.Caption := FieldByName('DESCRICAO').AsString;
+      if Trim(FieldByName('STATUS').AsString)='CANCELADO' then
+        lblBloqueio.Caption := 'Lançamento cancelado. Disponível somente para consulta.'
+      else if FieldByName('BLOQUEIOS').AsInteger>0 then
+        lblBloqueio.Caption := 'Grupo com baixa ativa. Estorne as baixas para editar ou cancelar.';
+    end;
+    lblManual.Hint := lblManual.Caption+sLineBreak+FieldByName('OBSERVACAO').AsString;
+  end;
   btnHistorico.Enabled := True;
   btnEstorno.Enabled := not SomenteHistorico and PodeEstornar(
     qryLancamentos.FieldByName('STATUS').AsString,

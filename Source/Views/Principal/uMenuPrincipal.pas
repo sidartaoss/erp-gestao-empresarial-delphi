@@ -90,7 +90,7 @@ var
 
 implementation
 
-uses uEstornoFinanceiroService, uMovimentoFinanceiroRepository, uPedidoFinanceiroRepository, uParcelamentoService, uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
+uses uLancamentoFinanceiroRepository, uLancamentoFinanceiroService, uEstornoFinanceiroService, uMovimentoFinanceiroRepository, uPedidoFinanceiroRepository, uParcelamentoService, uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
   uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal, uCentralFiscal;
 
 {$R *.dfm}
@@ -130,8 +130,12 @@ begin
       Tela.Caption := 'Histórico financeiro - selecione o título e clique em Histórico';
       Tela.SomenteHistorico := True;
     end;
+    if (Sender<>actBaixa) and (Sender<>actBoleto) and (Sender<>actEstorno) and
+       (Sender<>actHistoricoFin) then
+      Tela.Manuais := TServicoManual.Create(TRepositorioManual.Create(DataModule2.FDConnection1));
     Tela.ShowModal;
   finally
+    Tela.Manuais.Free;
     Tela.Free;
   end;
 end;

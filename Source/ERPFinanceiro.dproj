@@ -137,7 +137,9 @@
         <DCCReference Include="Models\uPagamentoParcial.pas"/>
         <DCCReference Include="Models\uMovimentoFinanceiro.pas"/>
         <DCCReference Include="Models\uParcela.pas"/>
+        <DCCReference Include="Models\uLancamentoFinanceiro.pas"/>
         <DCCReference Include="Services\uBaixaFinanceiraService.pas"/>
+        <DCCReference Include="Services\uLancamentoFinanceiroService.pas"/>
         <DCCReference Include="Services\uEstornoFinanceiroService.pas"/>
         <DCCReference Include="Services\uParcelamentoService.pas"/>
         <DCCReference Include="Repositories\uPedidoFinanceiroRepository.pas"/>
@@ -146,11 +148,13 @@
         <DCCReference Include="Repositories\uEnderecoRepository.pas"/>
         <DCCReference Include="Repositories\uMovimentoFinanceiroRepository.pas"/>
         <DCCReference Include="Repositories\uFinanceiroRepository.pas"/>
+        <DCCReference Include="Repositories\uLancamentoFinanceiroRepository.pas"/>
         <DCCReference Include="Repositories\uFiscalRepository.pas"/>
         <DCCReference Include="Repositories\uPedidoRepository.pas"/>
         <DCCReference Include="Repositories\uPessoaRepository.pas"/>
         <DCCReference Include="Repositories\uProdutoRepository.pas"/>
         <DCCReference Include="Contracts\uContratosGravacao.pas"/>
+        <DCCReference Include="Contracts\uContratosFinanceiros.pas"/>
         <DCCReference Include="Repositories\uGravacaoFireDAC.pas"/>
         <DCCReference Include="Services\uCadastroService.pas"/>
         <DCCReference Include="Services\uFinanceiroService.pas"/>
@@ -181,6 +185,7 @@
             <Form>frmMenuPrincipal</Form>
         </DCCReference>
         <DCCReference Include="Views\Financeiro\uBaixaFinanceira.pas"/>
+        <DCCReference Include="Views\Financeiro\uCadastroTitulo.pas"/>
         <DCCReference Include="Views\Financeiro\uJanelasFinanceiras.pas"/>
         <DCCReference Include="Views\Financeiro\uGestaoTitulos.pas">
             <Form>frmGestaoTitulos</Form>

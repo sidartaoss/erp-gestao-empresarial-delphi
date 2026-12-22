@@ -4,6 +4,7 @@ interface
 
 uses
   System.SysUtils, DUnitX.TestFramework, FireDAC.Comp.Client,
+  uLancamentoFinanceiro, uContratosFinanceiros, uLancamentoFinanceiroRepository,
   uParcela, uPessoa, uEnderecos, uPedido;
 
 type
@@ -17,6 +18,7 @@ type
     Pessoa: TPessoa;
     Pedido: TPedido;
     Plano: TPlanoVenda;
+    procedure RecusarManual(const D: TLancamentoManual; const Acao, Motivo, Erro: string);
     procedure PrepararVenda(Confirmar: Boolean);
     procedure GerarVenda(C: TFDConnection; const Erro: string);
     procedure Abrir(var C: TFDConnection);
@@ -26,6 +28,30 @@ type
     procedure RecusarPagamento(Versao: Integer; Juros, Valor: Currency);
     procedure RecusarEstorno(ID, Origem: Integer; const Motivo: string);
   public
+    [Test] procedure FiltroNomeCliente;
+    [Test] procedure FiltroNomeFornecedor;
+    [Test] procedure FiltroCombinado;
+    [Test] procedure FiltroOcultaCancelados;
+    [Test] procedure FiltroApenasCancelados;
+    [Test] procedure FiltroSaldoParcial;
+    [Test] procedure FiltroMantemLinha;
+    [Test] procedure FiltroSeparaOperacoes;
+    [Test] procedure ManualLegados;
+    [Test] procedure ManualPagar;
+    [Test] procedure ManualResiduo;
+    [Test] procedure ManualFiltro;
+    [Test] procedure ManualPerfil;
+    [Test] procedure ManualInativo;
+    [Test] procedure ManualDuplicado;
+    [Test] procedure ManualRollback;
+    [Test] procedure ManualAlterar;
+    [Test] procedure ManualAuditar;
+    [Test] procedure ManualConcorrencia;
+    [Test] procedure ManualQuantidadeFixa;
+    [Test] procedure ManualMotivo;
+    [Test] procedure ManualCancelar;
+    [Test] procedure ManualGrupoComBaixa;
+    [Test] procedure ManualNaoAlteraVenda;
     [Test] procedure EstadoExatoAposEstorno;
     [Test] procedure ReabertoAceitaNovaBaixa;
     [Test] procedure PreservaSegundaLinha;
@@ -1099,6 +1125,332 @@ begin
   ConsultarTitulos(Q,2,8,False,False,0,0);
   Assert.IsFalse(Q.FieldByName('BAIXA_ANTERIOR').IsNull);
   Assert.AreEqual<Currency>(1460,Q.FieldByName('SALDO_RESTAURADO').AsCurrency);
+end;
+
+procedure TTestFirebird.RecusarManual(const D: TLancamentoManual; const Acao, Motivo, Erro: string);
+var
+  Repo: IRepositorioManual;
+begin
+  Repo := TRepositorioManual.Create(B);
+  try
+    Repo.Persistir(D,Acao,Motivo);
+    Assert.Fail('Operação indevida');
+  except
+    on E: EFDDBEngineException do
+      if Pos(Erro,UpperCase(E.Message))=0 then raise;
+  end;
+  Assert.IsFalse(B.InTransaction);
+end;
+
+function DadosManuais: TLancamentoManual;
+begin
+  Result := Default(TLancamentoManual);
+  Result.Pessoa := 1;
+  Result.Operacao := 'R';
+  Result.Documento := 'MAN';
+  Result.Descricao := 'Inicial';
+  Result.Plano.Emissao := Date;
+  Result.Plano.Primeiro := Date+10;
+  Result.Plano.Total := 100;
+  Result.Plano.Quantidade := 3;
+  Result.Plano.Intervalo := 30;
+end;
+
+procedure TTestFirebird.ManualLegados;
+begin
+  Assert.AreEqual(2,Numero('select count(*) from lancamentos_financeiros where qtd_manual=1 and documento_base=numero_documento and grupo_manual is not null'));
+end;
+
+procedure TTestFirebird.ManualPagar;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.Pessoa := 2;
+  D.Operacao := 'P';
+  D.Plano.Quantidade := 1;
+  D.ID := R.Persistir(D,'N','');
+  Assert.AreEqual(1,Numero('select count(*) from lancamentos_financeiros where numero_documento=''MAN'' and tipo=''P'' and saldo_principal=100'));
+end;
+
+procedure TTestFirebird.ManualResiduo;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  Assert.AreEqual(1,Numero('select count(*) from lancamentos_financeiros where numero_documento=''MAN-003'' and valor_original=33.34 and data_vencimento=current_date+70'));
+end;
+
+procedure TTestFirebird.ManualFiltro;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  ConsultarTitulos(Q,2,0,False,False,0,0,1,0,'man-002');
+  Assert.IsFalse(Q.IsEmpty);
+  Assert.AreEqual<Currency>(100,Q.FieldByName('TOTAL_GRUPO').AsCurrency);
+  Q.Next;
+  Assert.IsTrue(Q.Eof);
+end;
+
+procedure TTestFirebird.ManualPerfil;
+var
+  D: TLancamentoManual;
+begin
+  D := DadosManuais;
+  D.Pessoa := 2;
+  RecusarManual(D,'N','teste','EX_MANUAL');
+end;
+
+procedure TTestFirebird.ManualInativo;
+var
+  D: TLancamentoManual;
+begin
+  D := DadosManuais;
+  A.ExecSQL('update pessoas set ativo=''N'' where id=1');
+  RecusarManual(D,'N','teste','EX_MANUAL');
+end;
+
+procedure TTestFirebird.ManualDuplicado;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  D.ID := 0;
+  D.Documento := ' man ';
+  RecusarManual(D,'N','teste','UX_MAN_');
+end;
+
+procedure TTestFirebird.ManualRollback;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.Documento := 'MAN-002';
+  D.Plano.Quantidade := 1;
+  R.Persistir(D,'N','');
+  D.Documento := 'MAN';
+  D.Plano.Quantidade := 3;
+  RecusarManual(D,'N','teste','UX_MAN_');
+  Assert.AreEqual(0,Numero('select count(*) from lancamentos_financeiros where numero_documento=''MAN-001'''));
+  Assert.AreEqual(1,Numero('select count(*) from movimentos_financeiros where tipo_movimento=''GERACAO'''));
+end;
+
+procedure TTestFirebird.ManualAlterar;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  D.Plano.Total := 150;
+  R.Persistir(D,'E','');
+  Assert.AreEqual(3,Numero('select count(*) from lancamentos_financeiros where documento_base=''MAN'' and saldo_principal=50 and versao=1'));
+end;
+
+procedure TTestFirebird.ManualAuditar;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  D.Descricao := 'Revisado';
+  R.Persistir(D,'E','');
+  Assert.AreEqual(3,Numero('select count(*) from movimentos_financeiros where tipo_movimento=''ALTERACAO'' and detalhes_manuais containing ''Inicial'' and detalhes_manuais containing ''Revisado'''));
+end;
+
+procedure TTestFirebird.ManualConcorrencia;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  R.Persistir(D,'E','');
+  RecusarManual(D,'E','teste','EX_MANUAL_ESTADO');
+end;
+
+procedure TTestFirebird.ManualQuantidadeFixa;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  D.Plano.Quantidade := 2;
+  RecusarManual(D,'E','teste','EX_MANUAL_ESTADO');
+end;
+
+procedure TTestFirebird.ManualMotivo;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  RecusarManual(D,'C',' ','EX_MANUAL_MOTIVO');
+end;
+
+procedure TTestFirebird.ManualCancelar;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  R.Persistir(D,'C','Correção');
+  Assert.AreEqual(3,Numero('select count(*) from lancamentos_financeiros where status=''CANCELADO'' and saldo_principal=0'));
+  Assert.AreEqual(3,Numero('select count(*) from movimentos_financeiros where tipo_movimento=''CANCELAMENTO'' and justificativa=''Correção'''));
+end;
+
+procedure TTestFirebird.ManualGrupoComBaixa;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  BaixarTitulo(A,D.ID,0,10,0);
+  D.ID := Numero('select id from lancamentos_financeiros where numero_documento=''MAN-002''');
+  D.Revisao := 1;
+  RecusarManual(D,'E','teste','EX_MANUAL_ESTADO');
+  RecusarManual(D,'C','teste','EX_MANUAL_ESTADO');
+end;
+
+procedure TTestFirebird.ManualNaoAlteraVenda;
+var
+  D: TLancamentoManual;
+begin
+  D := DadosManuais;
+  PrepararVenda(True);
+  GerarVenda(A,'');
+  D.ID := Numero('select min(id) from lancamentos_financeiros where pedido_id is not null');
+  RecusarManual(D,'E','teste','EX_MANUAL_ESTADO');
+  RecusarManual(D,'C','teste','EX_MANUAL_ESTADO');
+end;
+
+procedure TTestFirebird.FiltroNomeCliente;
+var
+  T: TTotaisConsulta;
+begin
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0,'',' exemplo ',False);
+  T := ConsolidarTitulos(Q);
+  Assert.AreEqual(1,T.Receber.Parcelas);
+  Assert.AreEqual(0,T.Pagar.Parcelas);
+end;
+
+procedure TTestFirebird.FiltroNomeFornecedor;
+var
+  T: TTotaisConsulta;
+begin
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0,'','fornecedor',False);
+  T := ConsolidarTitulos(Q);
+  Assert.AreEqual<Currency>(850.50,T.Pagar.Original);
+  Assert.AreEqual(0,T.Receber.Parcelas);
+end;
+
+procedure TTestFirebird.FiltroCombinado;
+var
+  T: TTotaisConsulta;
+begin
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0,'FAT-502','exemplo',False);
+  T := ConsolidarTitulos(Q);
+  Assert.IsTrue(Q.IsEmpty);
+  Assert.AreEqual(0,T.Pagar.Parcelas);
+end;
+
+procedure TTestFirebird.FiltroOcultaCancelados;
+var
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  R.Persistir(D,'C','Correção');
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0,'MAN','',True);
+  Assert.IsTrue(Q.IsEmpty);
+end;
+
+procedure TTestFirebird.FiltroApenasCancelados;
+var
+  T: TTotaisConsulta;
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  R.Persistir(D,'C','Correção');
+  ConsultarTitulos(Q,0,6,False,False,0,0,1,0,'MAN','',True);
+  T := ConsolidarTitulos(Q);
+  Assert.IsFalse(Q.IsEmpty);
+  Assert.AreEqual(0,T.Receber.Parcelas);
+  Assert.AreEqual<Currency>(0,T.Receber.Original);
+end;
+
+procedure TTestFirebird.FiltroSaldoParcial;
+var
+  T: TTotaisConsulta;
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  BaixarTitulo(A,D.ID,0,10,0);
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0,'MAN','exemplo',False);
+  T := ConsolidarTitulos(Q);
+  Assert.AreEqual<Currency>(100,T.Receber.Original);
+  Assert.AreEqual<Currency>(10,T.Receber.Pago);
+  Assert.AreEqual<Currency>(90,T.Receber.Saldo);
+end;
+
+procedure TTestFirebird.FiltroMantemLinha;
+var
+  T: TTotaisConsulta;
+  D: TLancamentoManual;
+  R: IRepositorioManual;
+begin
+  D := DadosManuais;
+  R := TRepositorioManual.Create(A);
+  D.ID := R.Persistir(D,'N','');
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0,'MAN','',False);
+  Q.Next;
+  T := ConsolidarTitulos(Q);
+  Assert.AreEqual(3,T.Receber.Parcelas);
+  Assert.AreEqual('MAN-002',Q.FieldByName('NUMERO_DOCUMENTO').AsString);
+end;
+
+procedure TTestFirebird.FiltroSeparaOperacoes;
+var
+  T: TTotaisConsulta;
+begin
+  ConsultarTitulos(Q,0,0,False,False,0,0,1,0,'','',False);
+  T := ConsolidarTitulos(Q);
+  Assert.AreEqual<Currency>(1500,T.Receber.Saldo);
+  Assert.AreEqual<Currency>(850.50,T.Pagar.Saldo);
 end;
 
 initialization
