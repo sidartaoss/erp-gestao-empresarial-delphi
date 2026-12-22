@@ -1,12 +1,12 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 296 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.9.0--dev-296%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 296 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.9.0-296%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.9.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.9.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
-> **Atualização para v2.9.0-dev** — Feche o ERP, faça e valide um backup da base v2.8.0. Aplique [15_BAIXAS_PARCIAIS.sql](Data/Migrations/15_BAIXAS_PARCIAIS.sql) uma única vez após a migração 14. Em seguida, aplique [16_STATUS_ESTORNO.sql](Data/Migrations/16_STATUS_ESTORNO.sql). Se já aplicou a 15, execute somente a 16. Use Firebird 3 e `isql -b -n -ch UTF8`. Em caso de falha, restaure o backup antes de repetir. Use o novo executável somente com a base atualizada.
+> **Atualização para v2.9.0** — Feche o ERP, faça e valide um backup da base v2.8.0. Aplique [15_BAIXAS_PARCIAIS.sql](Data/Migrations/15_BAIXAS_PARCIAIS.sql) uma única vez após a migração 14. Em seguida, aplique [16_STATUS_ESTORNO.sql](Data/Migrations/16_STATUS_ESTORNO.sql). Se já aplicou a 15, execute somente a 16. Use Firebird 3 e `isql -b -n -ch UTF8`. Em caso de falha, restaure o backup antes de repetir. Use o novo executável somente com a base atualizada.
 
 > **Atualização para v2.8.0** — Feche o ERP, faça backup da base v2.7.0 e aplique [14_MOVIMENTOS_FINANCEIROS.sql](Data/Migrations/14_MOVIMENTOS_FINANCEIROS.sql) uma única vez após a migração 13, com Firebird 3 e `isql -b -n -ch UTF8`. O script confirma a estrutura antes de importar os saldos. Em caso de falha, restaure o backup antes de repetir. O [preparo dos testes](Tests/Integracao.md) usa sua própria base.
 
@@ -503,7 +503,7 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**296 de 296 testes aprovados** na v2.9.0-dev. As duas execuções locais terminaram sem falhas, erros, casos ignorados ou vazamentos reportados. A suíte ganhou 40 testes unitários e 22 de integração desde a v2.8.0. O selo é estático.
+**296 de 296 testes aprovados** na v2.9.0. As duas execuções locais terminaram sem falhas, erros, casos ignorados ou vazamentos reportados. A suíte ganhou 40 testes unitários e 22 de integração desde a v2.8.0. O selo é estático.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
