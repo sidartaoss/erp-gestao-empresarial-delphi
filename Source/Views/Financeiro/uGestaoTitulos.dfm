@@ -45,63 +45,141 @@ object frmGestaoTitulos: TfrmGestaoTitulos
   end
   object lblOriginal: TLabel
     Left = 22
-    Top = 356
-    Width = 78
-    Height = 17
+    Top = 325
+    Width = 175
+    Height = 18
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
     Caption = 'Valor original'
+    ShowHint = True
   end
   object valorOriginal: TLabel
     Left = 22
-    Top = 377
-    Width = 8
+    Top = 345
+    Width = 175
     Height = 25
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
     Caption = '-'
-    Font.Charset = DEFAULT_CHARSET
+    ShowHint = True
     Font.Color = 4665627
-    Font.Height = -19
     Font.Name = 'Segoe UI'
+    Font.Height = -17
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object lblPago: TLabel
+    Left = 206
+    Top = 325
+    Width = 175
+    Height = 18
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
+    Caption = 'Pago acumulado'
+    ShowHint = True
+  end
+  object valorPago: TLabel
+    Left = 206
+    Top = 345
+    Width = 175
+    Height = 25
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
+    Caption = '-'
+    ShowHint = True
+    Font.Color = 5207808
+    Font.Name = 'Segoe UI'
+    Font.Height = -17
     Font.Style = [fsBold]
     ParentFont = False
   end
   object lblJuros: TLabel
-    Left = 325
-    Top = 356
-    Width = 31
-    Height = 17
-    Caption = 'Juros'
+    Left = 390
+    Top = 325
+    Width = 175
+    Height = 18
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
+    Caption = 'Juros pendentes'
+    ShowHint = True
   end
   object valorJuros: TLabel
-    Left = 325
-    Top = 377
-    Width = 8
+    Left = 390
+    Top = 345
+    Width = 175
     Height = 25
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
     Caption = '-'
-    Font.Charset = DEFAULT_CHARSET
+    ShowHint = True
     Font.Color = 4665627
-    Font.Height = -19
     Font.Name = 'Segoe UI'
+    Font.Height = -17
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object lblSaldo: TLabel
+    Left = 574
+    Top = 325
+    Width = 175
+    Height = 18
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
+    Caption = 'Saldo principal'
+    ShowHint = True
+  end
+  object valorSaldo: TLabel
+    Left = 574
+    Top = 345
+    Width = 175
+    Height = 25
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
+    Caption = '-'
+    ShowHint = True
+    Font.Color = 11162880
+    Font.Name = 'Segoe UI'
+    Font.Height = -17
     Font.Style = [fsBold]
     ParentFont = False
   end
   object lblTotal: TLabel
-    Left = 628
-    Top = 356
-    Width = 92
-    Height = 17
-    Caption = 'Total atualizado'
+    Left = 758
+    Top = 325
+    Width = 175
+    Height = 18
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
+    Caption = 'Total em aberto'
+    ShowHint = True
   end
   object valorTotal: TLabel
-    Left = 628
-    Top = 377
-    Width = 8
+    Left = 758
+    Top = 345
+    Width = 175
     Height = 25
+    AutoSize = False
+    EllipsisPosition = epEndEllipsis
     Caption = '-'
-    Font.Charset = DEFAULT_CHARSET
+    ShowHint = True
     Font.Color = 4665627
-    Font.Height = -19
     Font.Name = 'Segoe UI'
+    Font.Height = -17
     Font.Style = [fsBold]
     ParentFont = False
+  end
+  object lblProgresso: TLabel
+    Left = 22
+    Top = 376
+    Caption = 'Principal quitado'
+  end
+  object barraPrincipal: TProgressBar
+    Left = 22
+    Top = 398
+    Width = 916
+    Height = 12
+    Max = 10000
+    TabStop = False
   end
   object cbOperacao: TComboBox
     Left = 20
@@ -129,7 +207,9 @@ object frmGestaoTitulos: TfrmGestaoTitulos
       'Vence hoje'
       'A vencer'
       'Baixado'
-      'Cancelado')
+      'Cancelado'
+      'Parcial'
+      'Com baixa ativa')
   end
   object dtInicio: TDateTimePicker
     Left = 390
@@ -195,7 +275,7 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     Left = 20
     Top = 116
     Width = 920
-    Height = 226
+    Height = 200
     DataSource = dsLancamentos
     Options = [dgTitles, dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgTitleClick]
     ReadOnly = True
@@ -210,62 +290,74 @@ object frmGestaoTitulos: TfrmGestaoTitulos
       item
         FieldName = 'ORIGEM'
         Title.Caption = 'Origem'
-        Width = 65
+        Width = 51
         Visible = True
       end
       item
         FieldName = 'PEDIDO_ID'
         Title.Caption = 'Pedido'
-        Width = 65
+        Width = 48
         Visible = True
       end
       item
         FieldName = 'PARCELAMENTO'
         Title.Caption = 'Parcela'
-        Width = 65
+        Width = 50
         Visible = True
       end
       item
         Expanded = False
         FieldName = 'NUMERO_DOCUMENTO'
         Title.Caption = 'Documento'
-        Width = 110
+        Width = 101
         Visible = True
       end
       item
         Expanded = False
         FieldName = 'TIPO'
         Title.Caption = 'Opera'#231#227'o'
-        Width = 80
+        Width = 68
         Visible = True
       end
       item
         Expanded = False
         FieldName = 'PESSOA'
         Title.Caption = 'Cliente / Fornecedor'
-        Width = 167
+        Width = 131
         Visible = True
       end
       item
         Expanded = False
         FieldName = 'DATA_VENCIMENTO'
         Title.Caption = 'Vencimento'
-        Width = 110
+        Width = 81
         Visible = True
       end
       item
         Alignment = taRightJustify
         Expanded = False
         FieldName = 'VALOR_ORIGINAL'
-        Title.Caption = 'Valor (R$)'
-        Width = 108
+        Title.Caption = 'Original'
+        Width = 82
         Visible = True
       end
       item
         Expanded = False
+        FieldName = 'VALOR_PAGO'
+        Title.Caption = 'Pago'
+        Width = 80
+        Visible = True
+      end
+      item
+        FieldName = 'SALDO_PRINCIPAL'
+        Title.Caption = 'Saldo'
+        Width = 80
+        Visible = True
+      end
+      item
         FieldName = 'STATUS'
         Title.Caption = 'Situa'#231#227'o'
-        Width = 125
+        Width = 103
         Visible = True
       end>
   end

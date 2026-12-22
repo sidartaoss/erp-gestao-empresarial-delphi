@@ -11,8 +11,10 @@ uses
   uProduto in 'Models\uProduto.pas',
   uTitulo in 'Models\uTitulo.pas',
   uPedido in 'Models\uPedido.pas',
+  uPagamentoParcial in 'Models\uPagamentoParcial.pas',
   uMovimentoFinanceiro in 'Models\uMovimentoFinanceiro.pas',
   uParcela in 'Models\uParcela.pas',
+  uBaixaFinanceiraService in 'Services\uBaixaFinanceiraService.pas',
   uEstornoFinanceiroService in 'Services\uEstornoFinanceiroService.pas',
   uParcelamentoService in 'Services\uParcelamentoService.pas',
   uPedidoFinanceiroRepository in 'Repositories\uPedidoFinanceiroRepository.pas',
@@ -43,6 +45,7 @@ uses
   uCatalogo in 'Views\Cadastros\uCatalogo.pas' {frmCatalogo},
   uCadastro in 'Views\Cadastros\uCadastro.pas' {frmCadastro},
   uMenuPrincipal in 'Views\Principal\uMenuPrincipal.pas' {frmMenuPrincipal},
+  uBaixaFinanceira in 'Views\Financeiro\uBaixaFinanceira.pas',
   uJanelasFinanceiras in 'Views\Financeiro\uJanelasFinanceiras.pas',
   uGestaoTitulos in 'Views\Financeiro\uGestaoTitulos.pas' {frmGestaoTitulos},
   uDMConexao in 'Core\uDMConexao.pas' {DataModule2: TDataModule};

@@ -33,14 +33,15 @@ begin
     Q.Connection := C;
     Q.Open('select count(*),count(case when status=''BAIXADO'' then 1 end),'+
       'count(case when status=''CANCELADO'' then 1 end),'+
-      'coalesce(sum(case when status=''BAIXADO'' then valor_original else 0 end),0),'+
-      'coalesce(sum(case when status=''ABERTO'' then valor_original else 0 end),0) '+
+      'coalesce(sum(valor_amortizado),0),'+
+      'coalesce(sum(saldo_principal),0),count(case when status=''PARCIAL'' then 1 end) '+
       'from lancamentos_financeiros where pedido_id=:p',[Pedido]);
     Result.Quantidade := Q.Fields[0].AsInteger;
     Result.Baixados := Q.Fields[1].AsInteger;
     Result.Cancelados := Q.Fields[2].AsInteger;
     Result.Recebido := Q.Fields[3].AsCurrency;
     Result.Saldo := Q.Fields[4].AsCurrency;
+    Result.Parciais := Q.Fields[5].AsInteger;
   finally
     Q.Free;
   end;

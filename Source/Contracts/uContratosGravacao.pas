@@ -18,7 +18,7 @@ type
   end;
 
   IFinanceiroRepository = interface
-    procedure BaixarTitulo(ID: Integer; Juros, Total: Currency);
+    procedure BaixarTitulo(ID: Integer; Juros, Total: Currency; Versao: Integer);
   end;
 
   IFiscalRepository = interface

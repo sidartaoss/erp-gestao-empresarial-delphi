@@ -271,7 +271,7 @@ begin
       L.SubItems.Add(Q.FieldByName('CLIENTE').AsString);
       L.SubItems.Add(Q.FieldByName('SITUACAO').AsString);
       L.SubItems.Add(Indicador(EstadoFinanceiro(Q.FieldByName('FIN_QTD').AsInteger,
-        Q.FieldByName('FIN_BAIXAS').AsInteger,Q.FieldByName('FIN_CANCELADOS').AsInteger)));
+        Q.FieldByName('FIN_BAIXAS').AsInteger,Q.FieldByName('FIN_CANCELADOS').AsInteger,Q.FieldByName('FIN_PARCIAIS').AsInteger)));
       L.SubItems.Add(Q.FieldByName('ITENS').AsString);
       L.SubItems.Add(FormatFloat('#,##0.00',Q.FieldByName('TOTAL').AsCurrency,FBR));
       if (Alvo=nil) or (Q.FieldByName('ID').AsInteger=Selecionar) then Alvo := L;
@@ -408,7 +408,7 @@ begin
   ParcelasPagas.Font.Color := CorFinanceiro[Estado];
   Progresso.Position := Round(Dados.Percentual*100);
   PercentualPago.Caption := FormatFloat('0.00',Dados.Percentual,FBR)+'%';
-  ParcelasPagas.Caption := Format('Parcelas recebidas: %d de %d',[Dados.Baixados,Dados.Quantidade]);
+  ParcelasPagas.Caption := Format('Quitadas %d/%d  •  Parciais %d',[Dados.Baixados,Dados.Quantidade,Dados.Parciais]);
   if Estado in [erNaoGerado,erCancelado] then
   begin
     ParcelasPagas.Caption := Indicador(Estado);
@@ -432,7 +432,7 @@ begin
   PainelFinanceiro.Visible := not Ativo and (FID>0);
   Total.Visible := not PainelFinanceiro.Visible;
   if PainelFinanceiro.Visible then Dados := Financeiro.Resumo(FID);
-  EstadoFin := EstadoFinanceiro(Dados.Quantidade,Dados.Baixados,Dados.Cancelados);
+  EstadoFin := EstadoFinanceiro(Dados.Quantidade,Dados.Baixados,Dados.Cancelados,Dados.Parciais);
   if PainelFinanceiro.Visible then MostrarFinanceiro(Dados,EstadoFin);
   Salvar.Visible := Ativo;
   Desfazer.Visible := Ativo;

@@ -1,10 +1,12 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 234 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.8.0-234%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 296 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.9.0--dev-296%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.8.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.9.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+
+> **Atualização para v2.9.0-dev** — Feche o ERP, faça e valide um backup da base v2.8.0. Aplique [15_BAIXAS_PARCIAIS.sql](Data/Migrations/15_BAIXAS_PARCIAIS.sql) uma única vez após a migração 14. Em seguida, aplique [16_STATUS_ESTORNO.sql](Data/Migrations/16_STATUS_ESTORNO.sql). Se já aplicou a 15, execute somente a 16. Use Firebird 3 e `isql -b -n -ch UTF8`. Em caso de falha, restaure o backup antes de repetir. Use o novo executável somente com a base atualizada.
 
 > **Atualização para v2.8.0** — Feche o ERP, faça backup da base v2.7.0 e aplique [14_MOVIMENTOS_FINANCEIROS.sql](Data/Migrations/14_MOVIMENTOS_FINANCEIROS.sql) uma única vez após a migração 13, com Firebird 3 e `isql -b -n -ch UTF8`. O script confirma a estrutura antes de importar os saldos. Em caso de falha, restaure o backup antes de repetir. O [preparo dos testes](Tests/Integracao.md) usa sua própria base.
 
@@ -313,10 +315,39 @@ Na consulta, a ficha mostra os dados em modo de leitura. O resumo conta produtos
 4. Clique em **Salvar rascunho**. O pedido recebe um número e os preços ficam registrados nos itens. O total soma os subtotais arredondados individualmente para centavos.
 5. **Confirmar pedido** bloqueia a edição. **Cancelar pedido** encerra um rascunho ou pedido confirmado e mantém o histórico. O cancelamento é definitivo.
 
+### Baixas parciais e saldo por título
+
+1. Em **Financeiro → Gestão de títulos**, selecione uma conta a pagar ou a receber e clique em **Baixar título**.
+2. Marque **Informar baixa parcial** e digite o valor com vírgula e até duas casas decimais. Confira a prévia e clique em **Revisar baixa**. Sem a marcação, a baixa quita o total atualizado.
+3. Para um título de R$ 100,00 sem juros, registre R$ 40,00. O filtro **Parcial** deve mostrar R$ 60,00 de saldo. Quite os R$ 60,00 e estorne a última baixa. O título volta a **Parcial** com R$ 60,00 em aberto.
+4. Confira cada lançamento no histórico. Em pedidos, o resumo considera apenas o principal amortizado. Uma baixa ativa bloqueia o cancelamento do pedido. A preparação de boleto fica indisponível para títulos parciais.
+
+**Pago** inclui juros. **Saldo** mostra o principal em aberto. Cada pagamento cobre primeiro os juros devidos. Os juros seguintes incidem sobre o principal restante, a 0,33% ao dia de atraso, sem cobrar de novo o mesmo período. Juros pendentes não são capitalizados.
+
+#### Exemplo de recebimento e estorno no pedido 3
+
+Na parcela **PV-000003-003**, uma baixa de R$ 60,00 deixa R$ 40,00 em aberto. Como as outras duas parcelas ainda estão abertas, o pedido de R$ 300,00 fica com **20% recebidos** e saldo de R$ 240,00.
+
+![Prévia de baixa parcial na terceira parcela](docs/imagens/baixa-parcial.png)
+
+![Pedido 3 com uma parcela parcial e cancelamento bloqueado](docs/imagens/pedido-baixa-parcial.png)
+
+Ao quitar os R$ 40,00 restantes, o saldo da parcela chega a zero. As prévias de baixa e quitação foram capturadas antes dos ajustes visuais finais.
+
+![Quitação do saldo de R$ 40,00](docs/imagens/quitacao-saldo.png)
+
+O histórico mostra dois ciclos de baixa e estorno, do mais recente para o mais antigo. No último ciclo, a baixa de R$ 40,00 e a quitação de R$ 60,00 foram estornadas em ordem inversa. A coluna **Saldo após** permite conferir cada etapa.
+
+![Histórico da terceira parcela com o saldo após cada movimento](docs/imagens/historico-baixas-parciais.png)
+
+Com os dois estornos concluídos, a terceira parcela volta a exibir **A vencer**, com R$ 100,00 em aberto e 0% do principal quitado.
+
+![Título reaberto com saldo integral e botão Baixar título habilitado](docs/imagens/saldo-titulos.png)
+
 ### Estorno de baixa e histórico financeiro
 
-1. Abra **Financeiro → Estorno de baixa**. A consulta inicia em **Baixado**. Selecione a conta a pagar ou a receber e clique em **Estornar baixa**.
-2. Confira documento, pessoa, principal, juros e valor baixado. Informe a justificativa no campo com contador de até 250 caracteres. **Revisar estorno** fica desabilitado se o texto estiver vazio ou contiver apenas espaços. Clique em **Revisar estorno** e confira a justificativa antes de escolher **Sim**. Para sair sem alterar o título, use **Voltar** ou escolha **Não** na confirmação. O estorno reabre o título e mantém o vencimento. Não transfere dinheiro, cancela boletos ou altera a NF-e.
+1. Abra **Financeiro → Estorno de baixa**. A consulta inicia em **Com baixa ativa**. Selecione a conta a pagar ou a receber e clique em **Estornar baixa**.
+2. Confira documento, pessoa, número da última baixa, juros e valor baixado. Informe a justificativa no campo com contador de até 250 caracteres. **Revisar estorno** fica desabilitado se o texto estiver vazio ou contiver apenas espaços. Clique em **Revisar estorno** e confira a justificativa antes de clicar em **Confirmar estorno**. Para sair sem alterar o título, use **Voltar**. O estorno desfaz a última baixa ativa e mantém o vencimento. Não transfere dinheiro, cancela boletos ou altera a NF-e.
 3. O título reaberto sai do filtro **Baixado**. Selecione **Todas** e clique em **Buscar** para consultá-lo. Em **Pedidos de venda → Consultar títulos**, feche a consulta para atualizar o saldo. Com uma única baixa de R$ 100,00 em um pedido de R$ 300,00, o estorno devolve o saldo a R$ 300,00. Outras baixas mantêm o bloqueio de cancelamento.
 4. Abra **Financeiro → Histórico financeiro**, selecione o documento e clique em **Histórico**. Filtre por tipo de movimento e selecione uma linha na grade para consultar os detalhes. A coluna **Operação** combina cor e texto. Ao selecionar **Estorno**, o painel inferior mostra a justificativa e o número do registro de origem. O registro de migração mostra o estado inicial na data de importação. A data de pagamento original aparece separadamente quando disponível. Cada estorno referencia a baixa ou o saldo migrado correspondente.
 
@@ -412,7 +443,7 @@ Para testes de banco, use uma cópia com cliente ativo e PROD001 ativo. Execute 
 
 ### 1. Consultar os títulos
 
-Selecione uma linha para conferir o valor original, os juros e o total atualizado no rodapé. Para limitar a consulta por vencimento, marque a caixa de cada data que deseja usar e clique em **Buscar**.
+Selecione uma linha para conferir o original, o pago acumulado, os juros pendentes, o saldo principal, o total em aberto e a porcentagem quitada no rodapé. A seleção acompanha o documento após a baixa ou o estorno. Se ele sair do filtro, uma mensagem identifica o documento e orienta a consulta. Para limitar a consulta por vencimento, marque a caixa de cada data que deseja usar e clique em **Buscar**.
 
 ![Consulta geral com a NF-1001 vencida e a FAT-502 a vencer](docs/imagens/abertos.png)
 
@@ -440,7 +471,7 @@ O ACBrBoleto carrega o título em memória pelo **valor original** de R$ 1.500,0
 
 ### 5. Confirmar ou cancelar a baixa
 
-Clique em **Baixar título** e confira o documento, a pessoa e o total. Escolha **Não** para cancelar ou **Sim** para gravar a data atual, os juros, o valor pago e a situação em uma única transação. Se a atualização falhar, a aplicação desfaz a transação.
+Clique em **Baixar título** e confira o documento, a pessoa e o total. Use **Voltar** para cancelar ou **Confirmar baixa** para gravar a data atual, os juros, o valor pago e a situação em uma única transação. Se a atualização falhar, a aplicação desfaz a transação.
 
 ### 6. Consultar um título baixado
 
@@ -472,28 +503,28 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**234 de 234 testes aprovados** em duas execuções locais durante o desenvolvimento da v2.8.0, sem falhas, erros, testes ignorados ou vazamentos reportados. O selo estático resume as execuções abaixo. A versão acrescentou 24 testes unitários e 12 de integração para estorno e histórico financeiro.
+**296 de 296 testes aprovados** na v2.9.0-dev. As duas execuções locais terminaram sem falhas, erros, casos ignorados ou vazamentos reportados. A suíte ganhou 40 testes unitários e 22 de integração desde a v2.8.0. O selo é estático.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
-| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 190/190 | 0 | 0 |
-| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 44/44 | 0 | 0 |
+| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 230/230 | 0 | 0 |
+| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 66/66 | 0 | 0 |
 
 ### Integração com Firebird e DUnitX
 
-O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 44 testes de integração independentemente da suíte Win32.
+O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 66 testes de integração independentemente da suíte Win32.
 
 Cada caso acessa uma cópia descartável do banco de demonstração pelo Firebird 3 embarcado. Duas conexões FireDAC permitem verificar a visibilidade de um commit, o efeito de um rollback e conflitos de versão. A suíte também verifica cadastros, pedidos, baixa financeira e histórico fiscal local.
 
 Siga o [roteiro de preparação e execução](Tests/Integracao.md). O console apresenta o resultado e o DUnitX gera um relatório XML no formato NUnit.
 
-![DUnitX com duas conexões Firebird verificadas e 44 testes de integração aprovados](docs/imagens/testes-integracao-firebird-44.png)
+![DUnitX com duas conexões Firebird verificadas e 66 testes de integração aprovados](docs/imagens/testes-integracao-firebird-66.png)
 
 ### Testes unitários
 
-Na execução local da suíte Win32, o DUnitX registrou **190 testes aprovados de 190**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
+Na execução local da suíte Win32, o DUnitX registrou **230 testes aprovados de 230**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
 
-![DUnitX com 190 testes encontrados e 190 aprovados](docs/imagens/testes-dunitx-190.png)
+![DUnitX com 230 testes encontrados e 230 aprovados](docs/imagens/testes-dunitx-230.png)
 
 Consulte o [exemplo de injeção de dependências](docs/arquitetura.md#injeção-de-dependências) para comparar a gravação de um pedido na aplicação e nos testes.
 
@@ -535,6 +566,7 @@ Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32
 | [Modelos](Tests/TestModels.pas) | 25 | Documentos por tipo de pessoa, controle de endereços, GTIN, vigência, período, total, juros e numeração de NF-e |
 | [Repositórios](Tests/TestRepositories.pas) | 7 | Filtros opcionais, parâmetros de busca, limites de emissão e ordenação de catálogo sem abrir o Firebird |
 | [Serviços](Tests/TestServices.pas) | 48 | Cadastros (7), tributação (8), pedidos (10), financeiro (5) e NF-e (18) |
+| [Baixas parciais](Tests/TestBaixaFinanceira.pas) | 40 | Amortização, juros, centavos, valores inválidos, reabertura e vencimento após estorno |
 | [Estorno](Tests/TestEstornoFinanceiro.pas) | 24 | Situação do título, baixa de origem, justificativa, histórico e falhas do repositório simulado |
 | [Parcelamento](Tests/TestParcelamento.pas) | 24 | Centavos, limites, intervalos, datas, estados e elegibilidade para gerar títulos |
 | [Injeção de dependências](Tests/TestInjecao.pas) | 24 | Pessoa (4), catálogo (4), pedidos (7), financeiro (3), NF-e (5) e dependência ausente (1) |
@@ -543,7 +575,7 @@ A taxa de aprovação mede os casos executados. A cobertura de linhas de código
 
 ### Como executar
 
-Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 190 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 230 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
 
 A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
 

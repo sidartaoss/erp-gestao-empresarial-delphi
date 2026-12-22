@@ -4,6 +4,8 @@ interface
 
 uses System.Classes, uMovimentoFinanceiro;
 
+function ConfirmarMovimento(Dono: TComponent; const Referencia,Pessoa,Acao,Resumo,
+  Resultado,Observacao: string; Estorno: Boolean): Boolean;
 procedure MostrarHistorico(Dono: TComponent; const Referencia, Pessoa: string;
   const Lista: TMovimentos);
 function SolicitarMotivo(Dono: TComponent; const Referencia, Pessoa, Valores: string;
@@ -18,9 +20,9 @@ const
   Azul = $00503118;
   Fundo = $00F8F5F2;
   Vermelho = $002F249B;
-  Tipos: array[0..5] of string = ('','GERACAO','BAIXA','ESTORNO','CANCELAMENTO','MIGRACAO');
-  Nomes: array[0..5] of string = ('Todas as movimentações','Geração','Baixa','Estorno','Cancelamento','Migração');
-  Cores: array[0..5] of TColor = (Azul,$00934D13,$004F6700,Vermelho,$00005A8C,$00645A50);
+  Tipos: array[0..6] of string = ('','GERACAO','BAIXA','ESTORNO','CANCELAMENTO','MIGRACAO','PARCIAL');
+  Nomes: array[0..6] of string = ('Todas as movimentações','Geração','Quitação','Estorno','Cancelamento','Migração','Baixa parcial');
+  Cores: array[0..6] of TColor = (Azul,$00934D13,$004F6700,Vermelho,$00005A8C,$00645A50,$00005A8C);
 
 type
   TJanelaFinanceira = class(TForm)
@@ -129,7 +131,7 @@ end;
 procedure THistoricoTitulo.Desenhar(Sender: TObject; ACol, ARow: Integer;
   Rect: TRect; State: TGridDrawState);
 const
-  Cabecalhos: array[0..4] of string = ('Data e hora','Operação','Principal (R$)','Juros (R$)','Valor (R$)');
+  Cabecalhos: array[0..5] of string = ('Data e hora','Operação','Principal (R$)','Juros (R$)','Valor (R$)','Saldo após (R$)');
 var
   C: TCanvas;
   M: TMovimentoFinanceiro;
@@ -170,9 +172,11 @@ begin
         C.Ellipse(R.Left,Meio-Px(4),R.Left+Px(8),Meio+Px(4));
         Inc(R.Left,Px(14));
       end;
-      2: S := FormatCurr('#,##0.00',M.Principal,BR);
+      2: if M.TemSaldo and ((M.Tipo='PARCIAL') or (M.Tipo='BAIXA') or (M.Tipo='ESTORNO')) then S := FormatCurr('#,##0.00',M.Amortizado,BR)
+         else S := FormatCurr('#,##0.00',M.Principal,BR);
       3: S := FormatCurr('#,##0.00',M.Juros,BR);
       4: S := FormatCurr('#,##0.00',M.Valor,BR);
+      5: if M.TemSaldo then S := FormatCurr('#,##0.00',M.Depois,BR) else S := '—';
     end;
   end;
   C.Brush.Style := bsClear;
@@ -207,14 +211,24 @@ begin
   if M.Origem>0 then Detalhe.Caption := Detalhe.Caption +
     '   |   Estorno do registro #' + IntToStr(M.Origem);
   Texto.Font.Color := Azul;
-  if M.Tipo='ESTORNO' then
-  begin
-    Texto.Font.Color := Vermelho;
-    Texto.Text := 'Justificativa do estorno' + sLineBreak + M.Motivo;
-  end
+  if M.Tipo='ESTORNO' then Texto.Text := 'Estorno da baixa #'+IntToStr(M.Origem)
   else if M.Motivo<>'' then Texto.Text := M.Motivo
+  else if M.TemSaldo then Texto.Text := 'Valor do título R$ ' + FormatCurr('#,##0.00',M.Principal,BR)
   else Texto.Text := 'Principal R$ ' + FormatCurr('#,##0.00',M.Principal,BR) +
     '    |    Juros R$ ' + FormatCurr('#,##0.00',M.Juros,BR);
+  if M.TemSaldo then
+  begin
+    Texto.Lines.Add(Format('Saldo principal antes R$ %.2f   |   Depois R$ %.2f',[M.Antes,M.Depois],BR));
+    if M.Tipo='ESTORNO' then Texto.Lines.Add('Principal restabelecido R$ '+FormatCurr('#,##0.00',M.Amortizado,BR))
+    else if (M.Tipo='BAIXA') or (M.Tipo='PARCIAL') then
+      Texto.Lines.Add(Format('Amortização R$ %.2f   |   Juros pendentes R$ %.2f',[M.Amortizado,M.Pendente],BR));
+  end;
+  if M.Tipo='ESTORNO' then
+  begin
+    Texto.Lines.Add('');
+    Texto.Lines.Add('Justificativa do estorno');
+    Texto.Lines.Add(M.Motivo);
+  end;
   Texto.SelStart := 0;
 end;
 
@@ -246,7 +260,7 @@ end;
 
 procedure THistoricoTitulo.Ajustar(Sender: TObject);
 const
-  Limites: array[0..5] of Integer = (0,23,44,63,79,100);
+  Limites: array[0..6] of Integer = (0,20,38,54,67,82,100);
 var
   I, W, Margem: Integer;
 begin
@@ -271,9 +285,12 @@ var
   Barra, Rodape: TPanel;
   I: Integer;
 begin
-  Dados := Lista;
+  Dados := Copy(Lista,0,Length(Lista));
+  for I := 0 to High(Dados) do
+    if (Dados[I].Tipo='BAIXA') and Dados[I].TemSaldo and (Dados[I].Depois>0) then
+      Dados[I].Tipo := 'PARCIAL';
   BR := TFormatSettings.Create('pt-BR');
-  Montar('Histórico financeiro',Referencia,760,472);
+  Montar('Histórico financeiro',Referencia,880,520);
   Barra := TPanel.Create(Self);
   Barra.Parent := Self;
   Barra.Top := Px(46);
@@ -293,7 +310,7 @@ begin
   Rodape := TPanel.Create(Self);
   Rodape.Parent := Self;
   Rodape.Align := alBottom;
-  Rodape.Height := Px(181);
+  Rodape.Height := Px(229);
   Rodape.BevelOuter := bvNone;
   Rodape.ShowCaption := False;
   Rodape.ParentBackground := False;
@@ -304,17 +321,17 @@ begin
   Detalhe := Rotulo(Rodape,14,33,730,'');
   Texto := TMemo.Create(Self);
   Texto.Parent := Rodape;
-  Texto.SetBounds(Px(14),Px(57),Px(732),Px(73));
+  Texto.SetBounds(Px(14),Px(57),Px(732),Px(121));
   Texto.ReadOnly := True;
   Texto.ScrollBars := ssVertical;
-  Rotulo(Rodape,14,144,450,'Movimentações mais recentes primeiro');
-  Fechar := Botao(Rodape,642,139,104,'Fechar',mrCancel);
+  Rotulo(Rodape,14,192,450,'Movimentações mais recentes primeiro');
+  Fechar := Botao(Rodape,642,187,104,'Fechar',mrCancel);
 
   Grade := TDrawGrid.Create(Self);
   Grade.Parent := Self;
   Grade.Align := alClient;
   Grade.FixedCols := 0;
-  Grade.ColCount := 5;
+  Grade.ColCount := 6;
   Grade.FixedRows := 1;
   Grade.Options := [goHorzLine,goRowSelect];
   Grade.DefaultDrawing := False;
@@ -369,7 +386,7 @@ begin
   Entrada.ScrollBars := ssVertical;
   Entrada.MaxLength := 250;
   Entrada.WantReturns := True;
-  Aviso := Rotulo(Self,16,238,578,'O estorno reabre o título no ERP e não movimenta a conta bancária.');
+  Aviso := Rotulo(Self,16,238,578,'O estorno desfaz a última baixa no ERP e não movimenta a conta bancária.');
   Continuar := Botao(Self,324,274,154,'Revisar estorno',mrOk);
   Voltar := Botao(Self,490,274,104,'Voltar',mrCancel);
   OnResize := Ajustar;
@@ -378,6 +395,40 @@ begin
   Entrada.OnChange := Contar;
   Contar(nil);
   ActiveControl := Entrada;
+end;
+
+function ConfirmarMovimento(Dono: TComponent; const Referencia,Pessoa,Acao,Resumo,
+  Resultado,Observacao: string; Estorno: Boolean): Boolean;
+var
+  Tela: TJanelaFinanceira;
+  Nota: TMemo;
+  Voltar: TButton;
+  Destaque: TLabel;
+begin
+  Tela := TJanelaFinanceira.CreateNew(Dono);
+  try
+    Tela.BorderStyle := bsDialog;
+    Tela.Montar(Acao,Referencia,610,310);
+    Tela.Rotulo(Tela,16,56,578,Pessoa).Font.Style := [fsBold];
+    Tela.Rotulo(Tela,16,85,578,Resumo);
+    Destaque := Tela.Rotulo(Tela,16,113,578,Resultado);
+    Destaque.Font.Style := [fsBold];
+    if Estorno then Destaque.Font.Color := Vermelho
+    else Destaque.Font.Color := $004F6700;
+    Nota := TMemo.Create(Tela);
+    Nota.Parent := Tela;
+    Nota.SetBounds(Tela.Px(16),Tela.Px(146),Tela.Px(578),Tela.Px(102));
+    Nota.ReadOnly := True;
+    Nota.ScrollBars := ssVertical;
+    Nota.Text := Observacao;
+    Tela.Botao(Tela,262,262,200,Acao,mrOk).Default := False;
+    Voltar := Tela.Botao(Tela,474,262,120,'Voltar',mrCancel);
+    Voltar.Cancel := True;
+    Tela.ActiveControl := Voltar;
+    Result := Tela.ShowModal=mrOk;
+  finally
+    Tela.Free;
+  end;
 end;
 
 procedure MostrarHistorico(Dono: TComponent; const Referencia, Pessoa: string;

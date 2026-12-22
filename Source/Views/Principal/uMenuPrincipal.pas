@@ -123,7 +123,7 @@ begin
     if Sender = actEstorno then
     begin
       Tela.Caption := 'Estorno de baixa - selecione o título e clique em Estornar baixa';
-      Tela.cbSituacao.ItemIndex := 5;
+      Tela.cbSituacao.ItemIndex := 8;
     end;
     if Sender = actHistoricoFin then
     begin

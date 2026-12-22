@@ -59,6 +59,11 @@ begin
       M.Principal := Q.FieldByName('VALOR_ORIGINAL').AsCurrency;
       M.Juros := Q.FieldByName('VALOR_JUROS').AsCurrency;
       M.Valor := Q.FieldByName('VALOR_MOVIMENTO').AsCurrency;
+      M.TemSaldo := not Q.FieldByName('SALDO_POSTERIOR').IsNull;
+      M.Antes := Q.FieldByName('SALDO_ANTERIOR').AsCurrency;
+      M.Depois := Q.FieldByName('SALDO_POSTERIOR').AsCurrency;
+      M.Amortizado := Q.FieldByName('VALOR_AMORTIZADO').AsCurrency;
+      M.Pendente := Q.FieldByName('JUROS_POSTERIORES').AsCurrency;
       N := Length(Result);
       SetLength(Result,N+1);
       Result[N] := M;

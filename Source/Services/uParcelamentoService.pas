@@ -9,7 +9,7 @@ const
     ('Não gerado','Em aberto','Parcialmente recebido','Recebido','Cancelado');
 
 function Parcelar(const Plano: TPlanoVenda): TParcelas;
-function EstadoFinanceiro(Quantidade, Baixados, Cancelados: Integer): TEstadoRecebiveis;
+function EstadoFinanceiro(Quantidade, Baixados, Cancelados: Integer; Parciais: Integer = 0): TEstadoRecebiveis;
 function PodeGerarFinanceiro(const Comercial: string; Financeiro: TEstadoRecebiveis): Boolean;
 
 type
@@ -70,12 +70,12 @@ begin
   end;
 end;
 
-function EstadoFinanceiro(Quantidade, Baixados, Cancelados: Integer): TEstadoRecebiveis;
+function EstadoFinanceiro(Quantidade, Baixados, Cancelados: Integer; Parciais: Integer): TEstadoRecebiveis;
 begin
   if Quantidade = 0 then Result := erNaoGerado
   else if Cancelados = Quantidade then Result := erCancelado
   else if Baixados = Quantidade then Result := erRecebido
-  else if Baixados > 0 then Result := erParcial
+  else if (Baixados > 0) or (Parciais > 0) then Result := erParcial
   else Result := erAberto;
 end;
 
@@ -107,7 +107,7 @@ end;
 function TPedidoFinanceiroService.Situacao(Pedido: Integer): TEstadoRecebiveis;
 begin
   with FRepo.Resumo(Pedido) do
-    Result := EstadoFinanceiro(Quantidade,Baixados,Cancelados);
+    Result := EstadoFinanceiro(Quantidade,Baixados,Cancelados,Parciais);
 end;
 
 end.
