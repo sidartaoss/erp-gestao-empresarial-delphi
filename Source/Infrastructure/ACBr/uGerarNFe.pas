@@ -110,7 +110,7 @@ begin
       finNFe := fnNormal;
       indFinal := cfConsumidorFinal;
       indPres := pcPresencial;
-      verProc := 'ERP 2.6.0';
+      verProc := 'ERP 2.7.0';
     end;
     Pessoa(Empresa,'E');
     Pessoa(Cliente,'C');
@@ -172,8 +172,16 @@ begin
     Nota.NFe.Transp.modFrete := mfSemFrete;
     with Nota.NFe.pag.New do
     begin
-      indPag := ipVista;
-      tPag := fpDinheiro;
+      if VendaAPrazo(DataModule2.FDConnection1,Pedido) then
+      begin
+        indPag := ipPrazo;
+        tPag := fpCreditoLoja;
+      end
+      else
+      begin
+        indPag := ipVista;
+        tPag := fpDinheiro;
+      end;
       vPag := Soma;
     end;
 

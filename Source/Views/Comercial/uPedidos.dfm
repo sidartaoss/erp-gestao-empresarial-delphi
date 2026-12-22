@@ -14,6 +14,7 @@ object frmPedidos: TfrmPedidos
   Position = poMainFormCenter
   OnCloseQuery = ConfirmarSaida
   OnCreate = Iniciar
+  OnShow = AoExibir
   TextHeight = 19
   object lblBusca: TLabel
     Left = 18
@@ -135,6 +136,104 @@ object frmPedidos: TfrmPedidos
     Font.Name = 'Segoe UI'
     Font.Style = [fsBold]
     ParentFont = False
+  end
+  object PainelFinanceiro: TPanel
+    Left = 18
+    Top = 448
+    Width = 924
+    Height = 76
+    BevelOuter = bvNone
+    ParentBackground = False
+    Color = clWhite
+    ShowCaption = False
+    object lblVenda: TLabel
+      Left = 14
+      Top = 9
+      Width = 186
+      Height = 28
+      AutoSize = False
+      Caption = 'Total do pedido'
+    end
+    object lblRecebido: TLabel
+      Left = 207
+      Top = 9
+      Width = 186
+      Height = 28
+      AutoSize = False
+      Caption = 'Recebido'
+    end
+    object lblSaldo: TLabel
+      Left = 400
+      Top = 9
+      Width = 186
+      Height = 28
+      AutoSize = False
+      Caption = 'Saldo a receber'
+    end
+    object ValorVenda: TLabel
+      Left = 14
+      Top = 33
+      Width = 186
+      Height = 28
+      AutoSize = False
+      Caption = ''
+      ParentFont = False
+      Font.Name = 'Segoe UI'
+      Font.Height = -17
+      Font.Style = [fsBold]
+      Font.Color = $0048311A
+    end
+    object ValorRecebido: TLabel
+      Left = 207
+      Top = 33
+      Width = 186
+      Height = 28
+      AutoSize = False
+      Caption = ''
+      ParentFont = False
+      Font.Name = 'Segoe UI'
+      Font.Height = -17
+      Font.Style = [fsBold]
+      Font.Color = $00436906
+    end
+    object ValorSaldo: TLabel
+      Left = 400
+      Top = 33
+      Width = 186
+      Height = 28
+      AutoSize = False
+      Caption = ''
+      ParentFont = False
+      Font.Name = 'Segoe UI'
+      Font.Height = -17
+      Font.Style = [fsBold]
+      Font.Color = $00A3580B
+    end
+    object ParcelasPagas: TLabel
+      Left = 599
+      Top = 9
+      Width = 224
+      Height = 28
+      AutoSize = False
+      Caption = ''
+    end
+    object PercentualPago: TLabel
+      Left = 825
+      Top = 9
+      Width = 85
+      Height = 28
+      AutoSize = False
+      Caption = ''
+      Alignment = taRightJustify
+    end
+    object Progresso: TProgressBar
+      Left = 599
+      Top = 40
+      Width = 311
+      Height = 14
+      Max = 10000
+      Smooth = True
+    end
   end
   object Busca: TEdit
     Left = 18
@@ -368,6 +467,15 @@ object frmPedidos: TfrmPedidos
     TabOrder = 23
     OnClick = SalvarClick
   end
+  object btnGerar: TButton
+    Left = 510
+    Top = 572
+    Width = 162
+    Height = 34
+    Caption = 'Gerar financeiro'
+    Visible = False
+    OnClick = FinanceiroClick
+  end
   object Desfazer: TButton
     Left = 682
     Top = 572
@@ -376,6 +484,15 @@ object frmPedidos: TfrmPedidos
     Caption = 'Descartar edi'#231#227'o'
     TabOrder = 24
     OnClick = DesfazerClick
+  end
+  object btnTitulos: TButton
+    Left = 682
+    Top = 572
+    Width = 144
+    Height = 34
+    Caption = 'Consultar t'#237'tulos'
+    Visible = False
+    OnClick = FinanceiroClick
   end
   object Fechar: TButton
     Left = 836

@@ -84,7 +84,7 @@ var
 
 implementation
 
-uses uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
+uses uPedidoFinanceiroRepository, uParcelamentoService, uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
   uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal, uCentralFiscal;
 
 {$R *.dfm}
@@ -164,6 +164,8 @@ var
 begin
   Tela := TfrmPedidos.Create(Self);
   try
+    Tela.Financeiro := TPedidoFinanceiroService.Create(TPedidoFinanceiroRepository.Create(DataModule2.FDConnection1));
+    Tela.Titulos := TFinanceiroService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     Tela.Servico := TPedidoService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     Tela.ShowModal;
   finally

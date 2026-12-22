@@ -164,11 +164,38 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     TabOrder = 4
     OnClick = btnBuscarClick
   end
+  object lblOrigem: TLabel
+    Left = 20
+    Top = 80
+    Caption = 'Origem'
+  end
+  object cbOrigem: TComboBox
+    Left = 84
+    Top = 76
+    Width = 180
+    Style = csDropDownList
+    Items.Strings = (
+      'Todas'
+      'Manual'
+      'Pedido de venda')
+  end
+  object lblPedido: TLabel
+    Left = 285
+    Top = 80
+    Caption = 'Pedido'
+  end
+  object edPedido: TEdit
+    Left = 346
+    Top = 76
+    Width = 130
+    NumbersOnly = True
+    MaxLength = 10
+  end
   object gridTitulos: TDBGrid
     Left = 20
-    Top = 78
+    Top = 116
     Width = 920
-    Height = 264
+    Height = 226
     DataSource = dsLancamentos
     Options = [dgTitles, dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgTitleClick]
     ReadOnly = True
@@ -181,6 +208,24 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     OnDrawColumnCell = gridTitulosDrawColumnCell
     Columns = <
       item
+        FieldName = 'ORIGEM'
+        Title.Caption = 'Origem'
+        Width = 65
+        Visible = True
+      end
+      item
+        FieldName = 'PEDIDO_ID'
+        Title.Caption = 'Pedido'
+        Width = 65
+        Visible = True
+      end
+      item
+        FieldName = 'PARCELAMENTO'
+        Title.Caption = 'Parcela'
+        Width = 65
+        Visible = True
+      end
+      item
         Expanded = False
         FieldName = 'NUMERO_DOCUMENTO'
         Title.Caption = 'Documento'
@@ -191,14 +236,14 @@ object frmGestaoTitulos: TfrmGestaoTitulos
         Expanded = False
         FieldName = 'TIPO'
         Title.Caption = 'Opera'#231#227'o'
-        Width = 95
+        Width = 80
         Visible = True
       end
       item
         Expanded = False
         FieldName = 'PESSOA'
         Title.Caption = 'Cliente / Fornecedor'
-        Width = 310
+        Width = 167
         Visible = True
       end
       item
@@ -213,7 +258,7 @@ object frmGestaoTitulos: TfrmGestaoTitulos
         Expanded = False
         FieldName = 'VALOR_ORIGINAL'
         Title.Caption = 'Valor (R$)'
-        Width = 126
+        Width = 108
         Visible = True
       end
       item

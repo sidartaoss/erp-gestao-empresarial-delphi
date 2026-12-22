@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.6.0
+# Arquitetura do ERP · v2.7.0
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -98,3 +98,9 @@ A mudança de pastas não exige executar SQL em bases atualizadas. Para uma inst
 2. Abra F2 a F6 e confira os filtros financeiros. Abra os cadastros e consulte um endereço.
 3. Use F7 para consultar um pedido e F8 para abrir o módulo fiscal. Ctrl+1 a Ctrl+4 abrem uCentralFiscal, que consulta o histórico via uFiscalRepository e delega as operações da nota a uFiscal.
 4. Com dados de demonstração, valide a prévia XML, gere o DANFE de teste e confira o histórico local sem transmitir à SEFAZ.
+
+## Pedido e recebíveis
+
+O menu injeta o serviço de geração e o serviço de baixa em F7. O formulário de prévia usa o mesmo cálculo em centavos de `uParcelamentoService`. O repositório FireDAC chama `GERAR_RECEBIVEIS`, compara as datas e os valores gravados com a prévia e só então confirma a transação.
+
+A procedure bloqueia o pedido confirmado e confere o total da venda. A chave única protege o par pedido e parcela. A trigger `PED_CANCELA_RECEBIVEIS` integra o cancelamento à transação do pedido e impede que uma baixa seja perdida. A origem manual mantém as três novas colunas nulas. A gravação da NF-e confere o pagamento a prazo novamente sob bloqueio do pedido.

@@ -4,14 +4,14 @@ interface
 
 uses FireDAC.Comp.Client;
 
-procedure ConsultarTitulos(qryLancamentos: TFDQuery; Operacao, Situacao: Integer; TemInicio, TemFim: Boolean; Inicio, Fim: TDateTime);
+procedure ConsultarTitulos(qryLancamentos: TFDQuery; Operacao, Situacao: Integer; TemInicio, TemFim: Boolean; Inicio, Fim: TDateTime; Origem: Integer = 0; Pedido: Integer = 0);
 procedure BaixarTitulo(Conexao: TFDConnection; ID: Integer; ValorJuros, ValorTotal: Currency);
 
 implementation
 
 uses System.SysUtils, Data.DB, FireDAC.Stan.Param;
 
-procedure ConsultarTitulos(qryLancamentos: TFDQuery; Operacao, Situacao: Integer; TemInicio, TemFim: Boolean; Inicio, Fim: TDateTime);
+procedure ConsultarTitulos(qryLancamentos: TFDQuery; Operacao, Situacao: Integer; TemInicio, TemFim: Boolean; Inicio, Fim: TDateTime; Origem, Pedido: Integer);
 const
   Situacoes: array[0..6] of string = (
     '', 'L.STATUS = ''ABERTO''',
@@ -24,8 +24,13 @@ var
 begin
   Consulta := 'SELECT L.ID, L.TIPO, L.NUMERO_DOCUMENTO, P.NOME_RAZAO AS PESSOA, ' +
     'P.CPF_CNPJ, L.DATA_EMISSAO, L.DATA_VENCIMENTO, L.DATA_PAGAMENTO, ' +
-    'L.VALOR_ORIGINAL, L.VALOR_JUROS, L.VALOR_PAGO, L.STATUS ' +
+    'L.VALOR_ORIGINAL, L.VALOR_JUROS, L.VALOR_PAGO, L.STATUS, L.PEDIDO_ID, ' +
+    'case when L.PEDIDO_ID is null then ''Manual'' else ''Pedido'' end ORIGEM, ' +
+    'cast(L.PARCELA as varchar(3))||''/''||cast(L.PARCELAS as varchar(3)) PARCELAMENTO ' +
     'FROM LANCAMENTOS_FINANCEIROS L INNER JOIN PESSOAS P ON P.ID = L.ID_PESSOA WHERE 1=1';
+  if Origem = 1 then Consulta := Consulta + ' AND L.PEDIDO_ID IS NULL';
+  if Origem = 2 then Consulta := Consulta + ' AND L.PEDIDO_ID IS NOT NULL';
+  if Pedido > 0 then Consulta := Consulta + ' AND L.PEDIDO_ID = :PEDIDO';
   if Operacao = 1 then Consulta := Consulta + ' AND L.TIPO = ''P''';
   if Operacao = 2 then Consulta := Consulta + ' AND L.TIPO = ''R''';
   if Situacao > 0 then
@@ -36,6 +41,7 @@ begin
   begin
     Close;
     SQL.Text := Consulta + ' ORDER BY L.DATA_VENCIMENTO, L.ID';
+    if Pedido > 0 then ParamByName('PEDIDO').AsInteger := Pedido;
     if Situacao in [2..4] then ParamByName('HOJE').AsDate := Date;
     if TemInicio then ParamByName('INICIO').AsDate := Trunc(Inicio);
     if TemFim then ParamByName('FIM').AsDate := Trunc(Fim);

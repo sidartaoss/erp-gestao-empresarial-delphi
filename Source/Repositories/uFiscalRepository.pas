@@ -4,6 +4,7 @@ interface
 
 uses FireDAC.Comp.Client, uNotaFiscal;
 
+function VendaAPrazo(C: TFDConnection; Pedido: Integer): Boolean;
 procedure RegistrarNota(C: TFDConnection; const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);
 function EmitentesAtivos(Conexao: TFDConnection): TFDQuery;
 procedure ListarNotas(Lista: TFDQuery);
@@ -22,6 +23,12 @@ procedure ConsultarCentral(Q: TFDQuery; Rejeicoes, ApenasElegiveis: Boolean;
 implementation
 
 uses System.SysUtils, Data.DB, FireDAC.Stan.Param;
+
+function VendaAPrazo(C: TFDConnection; Pedido: Integer): Boolean;
+begin
+  Result := C.ExecSQLScalar('select count(*) from lancamentos_financeiros where pedido_id=? '+
+    'and (parcelas>1 or data_vencimento>data_emissao)', [Pedido]) > 0;
+end;
 
 function Consultar(Conexao: TFDConnection; const SQL: string; const Valores: array of Integer): TFDQuery;
 begin
@@ -55,6 +62,10 @@ begin
         Q.Open;
         if Q.IsEmpty then raise Exception.Create('Pedido não confirmado.');
         Q.Close;
+        // O financeiro pode ter sido gerado enquanto o ACBr montava o XML.
+        if VendaAPrazo(C,Nota.Pedido) and
+           ((Pos('<indPag>1</indPag>',XML)=0) or (Pos('<tPag>05</tPag>',XML)=0)) then
+          raise Exception.Create('Pagamento alterado. Gere novamente o XML da venda a prazo.');
       end;
       if Nota.Estado='' then
         Q.SQL.Text := 'insert into NFE_HOMOLOGACAO (PEDIDO_ID,EMITENTE_ID,SERIE,NUMERO,CHAVE,SITUACAO,XML_NFE,CSTAT,MOTIVO,PROTOCOLO) '+
