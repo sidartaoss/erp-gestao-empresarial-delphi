@@ -19,11 +19,14 @@ uses
   uProduto in '..\Source\Models\uProduto.pas',
   uTitulo in '..\Source\Models\uTitulo.pas',
   uPedido in '..\Source\Models\uPedido.pas',
+  uMovimentoFinanceiro in '..\Source\Models\uMovimentoFinanceiro.pas',
   uParcela in '..\Source\Models\uParcela.pas',
+  uEstornoFinanceiroService in '..\Source\Services\uEstornoFinanceiroService.pas',
   uParcelamentoService in '..\Source\Services\uParcelamentoService.pas',
   uPedidoFinanceiroRepository in '..\Source\Repositories\uPedidoFinanceiroRepository.pas',
   uNotaFiscal in '..\Source\Models\uNotaFiscal.pas',
   uEnderecoRepository in '..\Source\Repositories\uEnderecoRepository.pas',
+  uMovimentoFinanceiroRepository in '..\Source\Repositories\uMovimentoFinanceiroRepository.pas',
   uFinanceiroRepository in '..\Source\Repositories\uFinanceiroRepository.pas',
   uFiscalRepository in '..\Source\Repositories\uFiscalRepository.pas',
   uPedidoRepository in '..\Source\Repositories\uPedidoRepository.pas',
@@ -45,7 +48,7 @@ begin
   Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(
     ExtractFilePath(ParamStr(0)) + 'Integracao-' + FormatDateTime('yyyymmdd-hhnnss-zzz', Now) + '.xml'));
   Results := Runner.Execute;
-  if not Results.AllPassed or (Results.PassCount <> 32) then
+  if not Results.AllPassed or (Results.PassCount <> 44) then
     ExitCode := 1;
 end;
 

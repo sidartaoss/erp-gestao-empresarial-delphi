@@ -134,12 +134,15 @@
         <DCCReference Include="Models\uProduto.pas"/>
         <DCCReference Include="Models\uTitulo.pas"/>
         <DCCReference Include="Models\uPedido.pas"/>
+        <DCCReference Include="Models\uMovimentoFinanceiro.pas"/>
         <DCCReference Include="Models\uParcela.pas"/>
+        <DCCReference Include="Services\uEstornoFinanceiroService.pas"/>
         <DCCReference Include="Services\uParcelamentoService.pas"/>
         <DCCReference Include="Repositories\uPedidoFinanceiroRepository.pas"/>
         <DCCReference Include="Views\Comercial\uGerarFinanceiro.pas"/>
         <DCCReference Include="Models\uNotaFiscal.pas"/>
         <DCCReference Include="Repositories\uEnderecoRepository.pas"/>
+        <DCCReference Include="Repositories\uMovimentoFinanceiroRepository.pas"/>
         <DCCReference Include="Repositories\uFinanceiroRepository.pas"/>
         <DCCReference Include="Repositories\uFiscalRepository.pas"/>
         <DCCReference Include="Repositories\uPedidoRepository.pas"/>
@@ -175,6 +178,7 @@
         <DCCReference Include="Views\Principal\uMenuPrincipal.pas">
             <Form>frmMenuPrincipal</Form>
         </DCCReference>
+        <DCCReference Include="Views\Financeiro\uJanelasFinanceiras.pas"/>
         <DCCReference Include="Views\Financeiro\uGestaoTitulos.pas">
             <Form>frmGestaoTitulos</Form>
             <FormType>dfm</FormType>

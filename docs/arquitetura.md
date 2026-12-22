@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.7.0
+# Arquitetura do ERP · v2.8.0-dev
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -104,3 +104,9 @@ A mudança de pastas não exige executar SQL em bases atualizadas. Para uma inst
 O menu injeta o serviço de geração e o serviço de baixa em F7. O formulário de prévia usa o mesmo cálculo em centavos de `uParcelamentoService`. O repositório FireDAC chama `GERAR_RECEBIVEIS`, compara as datas e os valores gravados com a prévia e só então confirma a transação.
 
 A procedure bloqueia o pedido confirmado e confere o total da venda. A chave única protege o par pedido e parcela. A trigger `PED_CANCELA_RECEBIVEIS` integra o cancelamento à transação do pedido e impede que uma baixa seja perdida. A origem manual mantém as três novas colunas nulas. A gravação da NF-e confere o pagamento a prazo novamente sob bloqueio do pedido.
+
+## Estorno e histórico financeiro
+
+O menu injeta o serviço de estorno na gestão de títulos e em pedidos. O serviço valida o estado e a justificativa antes de chamar o repositório. A consulta carrega o identificador do último movimento junto com o título baixado. A procedure ESTORNAR_BAIXA bloqueia o título e compara esse identificador antes de reabri-lo. Uma nova baixa invalida a seleção antiga.
+
+A migração 14 registra o saldo inicial dos títulos existentes. O gatilho LANC_HISTORICO acompanha geração, baixa e cancelamento, inclusive pelo pedido. O estorno conserva principal, juros, valor pago e data de pagamento na mesma transação da reabertura. O vínculo único com a origem impede repetição. O histórico bloqueia UPDATE e DELETE. Não há identificação individual do operador nesta versão.

@@ -1,9 +1,9 @@
-unit uGestaoTitulos;
+﻿unit uGestaoTitulos;
 
 interface
 
 uses
-  uFinanceiroService, Winapi.Windows, Winapi.Messages, System.SysUtils, System.UITypes, System.Math, System.Classes, Vcl.Graphics,
+  uEstornoFinanceiroService, uFinanceiroService, Winapi.Windows, Winapi.Messages, System.SysUtils, System.UITypes, System.Math, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, FireDAC.Stan.Intf, FireDAC.Stan.Option,
   FireDAC.Stan.Param, FireDAC.Stan.Error, FireDAC.DatS, FireDAC.Phys.Intf,
   FireDAC.DApt.Intf, FireDAC.Stan.Async, FireDAC.DApt, Data.DB,
@@ -36,9 +36,13 @@ type
     valorTotal: TLabel;
     btnBaixar: TButton;
     btnValidarBoleto: TButton;
+    btnEstorno: TButton;
+    btnHistorico: TButton;
     btnFechar: TButton;
     ACBrValidador1: TACBrValidador;
     ACBrBoleto1: TACBrBoleto;
+    procedure EstornoClick(Sender: TObject);
+    procedure HistoricoClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure btnBuscarClick(Sender: TObject);
@@ -48,10 +52,13 @@ type
     procedure btnBaixarClick(Sender: TObject);
     procedure btnValidarBoletoClick(Sender: TObject);
   public
+    SomenteHistorico: Boolean;
+    Movimentos: IEstornoFinanceiroService;
     Servico: IFinanceiroService;
   private
     FFormato: TFormatSettings;
     procedure ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
+    function ReferenciaTitulo: string;
     function ResumoAtual: TResumoTitulo;
     function Moeda(Valor: Currency): string;
   public
@@ -65,7 +72,67 @@ implementation
 
 {$R *.dfm}
 
-uses uFinanceiroRepository, uConfirmacao, uDMConexao, uDocumentos;
+uses uJanelasFinanceiras, uFinanceiroRepository, uConfirmacao, uDMConexao, uDocumentos;
+
+function TfrmGestaoTitulos.ReferenciaTitulo: string;
+begin
+  with qryLancamentos do
+  begin
+    Result := FieldByName('NUMERO_DOCUMENTO').AsString;
+    if Result='' then Result := 'Título #' + FieldByName('ID').AsString;
+    if FieldByName('PEDIDO_ID').IsNull then Result := Result + '    |    Manual'
+    else Result := Result + '    |    Pedido ' + FieldByName('PEDIDO_ID').AsString +
+      '    •    Parcela ' + FieldByName('PARCELAMENTO').AsString;
+  end;
+end;
+
+procedure TfrmGestaoTitulos.HistoricoClick(Sender: TObject);
+begin
+  if not btnHistorico.Enabled then Exit;
+  MostrarHistorico(Self,ReferenciaTitulo,qryLancamentos.FieldByName('PESSOA').AsString,
+    Movimentos.Historico(qryLancamentos.FieldByName('ID').AsInteger));
+end;
+
+procedure TfrmGestaoTitulos.EstornoClick(Sender: TObject);
+var
+  ID, Baixa: Integer;
+  Motivo, Detalhe, Status, Referencia, Pessoa, Valores: string;
+begin
+  if not btnEstorno.Enabled then Exit;
+  with qryLancamentos do
+  begin
+    ID := FieldByName('ID').AsInteger;
+    Baixa := FieldByName('BAIXA_ID').AsInteger;
+    Status := FieldByName('STATUS').AsString;
+    Referencia := ReferenciaTitulo;
+    Pessoa := FieldByName('PESSOA').AsString;
+    Valores := 'Principal ' + Moeda(FieldByName('VALOR_ORIGINAL').AsCurrency) +
+      '    |    Juros ' + Moeda(FieldByName('VALOR_JUROS').AsCurrency) +
+      '    |    Baixa ' + Moeda(FieldByName('VALOR_PAGO').AsCurrency);
+  end;
+  if not SolicitarMotivo(Self,Referencia,Pessoa,Valores,Motivo) then Exit;
+  Detalhe := Referencia + sLineBreak + Pessoa + sLineBreak + Valores;
+  if (Trim(Motivo)='') or (Length(Trim(Motivo))>250) then
+  begin
+    ShowMessage('Informe a justificativa com até 250 caracteres.');
+    Exit;
+  end;
+  if not ConfirmarAcao('Estornar baixa',Detalhe + sLineBreak + Trim(Motivo) +
+    sLineBreak + 'Reabrir este título? O estorno não movimenta o banco.') then Exit;
+  try
+    Movimentos.Estornar(ID,Baixa,Status,Motivo);
+  except
+    on E: Exception do
+    begin
+      ShowMessage('Estorno não confirmado. Atualize a consulta. ' + E.Message);
+      btnBuscarClick(nil);
+      Exit;
+    end;
+  end;
+  btnBuscarClick(nil);
+  qryLancamentos.Locate('ID',ID,[]);
+  ShowMessage('Baixa estornada. O título voltou a ficar em aberto.');
+end;
 
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
 begin
@@ -81,6 +148,10 @@ end;
 
 procedure TfrmGestaoTitulos.FormShow(Sender: TObject);
 begin
+  if Movimentos=nil then raise Exception.Create('Serviço de movimentações ausente.');
+  btnBaixar.Visible := not SomenteHistorico;
+  btnEstorno.Visible := not SomenteHistorico;
+  btnValidarBoleto.Visible := not SomenteHistorico;
   if not qryLancamentos.Active then
     btnBuscarClick(nil);
 end;
@@ -166,6 +237,8 @@ procedure TfrmGestaoTitulos.dsLancamentosDataChange(Sender: TObject; Field: TFie
 var
   Resumo: TResumoTitulo;
 begin
+  btnEstorno.Enabled := False;
+  btnHistorico.Enabled := False;
   btnBaixar.Enabled := False;
   btnValidarBoleto.Enabled := False;
   valorOriginal.Caption := '-';
@@ -173,6 +246,10 @@ begin
   valorTotal.Caption := '-';
   lblTotal.Caption := 'Total atualizado';
   if not qryLancamentos.Active or qryLancamentos.IsEmpty then Exit;
+  btnHistorico.Enabled := True;
+  btnEstorno.Enabled := not SomenteHistorico and PodeEstornar(
+    qryLancamentos.FieldByName('STATUS').AsString,
+    qryLancamentos.FieldByName('BAIXA_ID').AsInteger);
   Resumo := ResumoAtual;
   valorOriginal.Caption := Moeda(qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency);
   if qryLancamentos.FieldByName('STATUS').AsString = 'BAIXADO' then
@@ -201,12 +278,12 @@ begin
   except
     on E: Exception do
     begin
-        ShowMessage('Erro na transa��o: ' + E.Message);
+        ShowMessage('Erro na transação: ' + E.Message);
         Exit;
     end;
   end;
   btnBuscarClick(nil);
-  ShowMessage('T�tulo baixado com sucesso.');
+  ShowMessage('Título baixado com sucesso.');
 end;
 
 procedure TfrmGestaoTitulos.btnValidarBoletoClick(Sender: TObject);
@@ -233,7 +310,7 @@ begin
   Titulo.Sacado.CNPJCPF := qryLancamentos.FieldByName('CPF_CNPJ').AsString;
   Titulo.Sacado.NomeSacado := qryLancamentos.FieldByName('PESSOA').AsString;
 
-  ShowMessage(Format('T�tulo %s carregado no ACBrBoleto para %s (Valor: R$ %.2f)',
+  ShowMessage(Format('Título %s carregado no ACBrBoleto para %s (Valor: R$ %.2f)',
     [Titulo.NumeroDocumento, Titulo.Sacado.NomeSacado, Titulo.ValorDocumento]));
 end;
 

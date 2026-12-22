@@ -88,43 +88,59 @@ object frmMenuPrincipal: TfrmMenuPrincipal
       end
       object btnTitulos: TButton
         Left = 18
-        Top = 60
+        Top = 48
         Width = 276
-        Height = 38
+        Height = 31
         Action = actTitulos
         TabOrder = 0
       end
       object btnPagar: TButton
         Left = 18
-        Top = 106
+        Top = 83
         Width = 276
-        Height = 38
+        Height = 31
         Action = actPagar
         TabOrder = 1
       end
       object btnReceber: TButton
         Left = 18
-        Top = 152
+        Top = 118
         Width = 276
-        Height = 38
+        Height = 31
         Action = actReceber
         TabOrder = 2
       end
       object btnBaixa: TButton
         Left = 18
-        Top = 198
+        Top = 153
         Width = 276
-        Height = 38
+        Height = 31
         Action = actBaixa
         TabOrder = 3
       end
+      object btnEstorno: TButton
+        Left = 18
+        Top = 188
+        Width = 276
+        Height = 31
+        Action = actEstorno
+        TabOrder = 4
+      end
+      object btnHistoricoFin: TButton
+        Left = 18
+        Top = 223
+        Width = 276
+        Height = 31
+        Action = actHistoricoFin
+        TabOrder = 5
+      end
       object btnBoleto: TButton
         Left = 18
-        Top = 244
+        Top = 258
         Width = 276
-        Height = 38
+        Height = 31
         Action = actBoleto
-        TabOrder = 4
+        TabOrder = 6
       end
   end
   object pnlCadastros: TPanel
@@ -284,7 +300,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
     Top = 454
     Width = 160
     Height = 24
-    Caption = 'v2.7.0'
+    Caption = 'v2.8.0-dev'
     ParentFont = False
     Font.Name = 'Segoe UI'
     Font.Height = -14
@@ -320,6 +336,14 @@ object frmMenuPrincipal: TfrmMenuPrincipal
       object actBaixa: TAction
         Caption = 'Baixa de t'#237'tulos'
         ShortCut = 116
+        OnExecute = AbrirFinanceiro
+      end
+      object actEstorno: TAction
+        Caption = 'Estorno de baixa'
+        OnExecute = AbrirFinanceiro
+      end
+      object actHistoricoFin: TAction
+        Caption = 'Hist'#243'rico financeiro'
         OnExecute = AbrirFinanceiro
       end
       object actBoleto: TAction
@@ -383,6 +407,12 @@ object frmMenuPrincipal: TfrmMenuPrincipal
           end
           object miBaixa: TMenuItem
             Action = actBaixa
+          end
+          object miEstorno: TMenuItem
+            Action = actEstorno
+          end
+          object miHistoricoFin: TMenuItem
+            Action = actHistoricoFin
           end
           object miBoleto: TMenuItem
             Action = actBoleto

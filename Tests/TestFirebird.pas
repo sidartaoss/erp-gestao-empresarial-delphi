@@ -22,7 +22,21 @@ type
     procedure Abrir(var C: TFDConnection);
     procedure SalvarPedido;
     function Numero(const SQL: string): Integer;
+    function UltimaBaixa(ID: Integer): Integer;
+    procedure RecusarEstorno(ID, Origem: Integer; const Motivo: string);
   public
+    [Test] procedure HistoricoInicial;
+    [Test] procedure EstornoReceber;
+    [Test] procedure EstornoPagar;
+    [Test] procedure HistoricoJuros;
+    [Test] procedure EstornoAberto;
+    [Test] procedure EstornoSemMotivo;
+    [Test] procedure EstornoDuplicado;
+    [Test] procedure EstornoObsoleto;
+    [Test] procedure EstornoRollback;
+    [Test] procedure HistoricoImutavel;
+    [Test] procedure EstornoLiberaPedido;
+    [Test] procedure EstornoMantemOutraBaixa;
     [Test] procedure VendaParcelada;
     [Test] procedure VendaVista;
     [Test] procedure VendaRascunho;
@@ -68,6 +82,7 @@ uses
   FireDAC.Stan.Def, FireDAC.Stan.Async, FireDAC.Stan.Error, FireDAC.Stan.Intf,
   FireDAC.Phys, FireDAC.Phys.FB, FireDAC.Phys.FBDef, FireDAC.DApt,
   FireDAC.UI.Intf, FireDAC.ConsoleUI.Wait,
+  uMovimentoFinanceiro, uMovimentoFinanceiroRepository,
   uPessoaRepository, uEnderecoRepository, uProduto, uProdutoRepository,
   uPedidoFinanceiroRepository, uParcelamentoService, uPedidoRepository, uFinanceiroRepository, uFiscalRepository, uItemVenda;
 
@@ -628,6 +643,220 @@ begin
     Assert.IsTrue(Q.FieldByName('PEDIDO_ID').IsNull);
     Q.Next;
   end;
+end;
+
+function TTestFirebird.UltimaBaixa(ID: Integer): Integer;
+begin
+  Result := Numero('select max(id) from movimentos_financeiros where lancamento_id='+IntToStr(ID));
+end;
+
+procedure TTestFirebird.RecusarEstorno(ID, Origem: Integer; const Motivo: string);
+var
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(B);
+  try
+    Repo.Estornar(ID,Origem,Motivo);
+    Assert.Fail('Estorno indevido');
+  except
+    on E: EFDDBEngineException do
+      if Pos('EX_ESTORNO',UpperCase(E.Message))=0 then raise;
+  end;
+  Assert.IsFalse(B.InTransaction);
+end;
+
+procedure TTestFirebird.HistoricoInicial;
+var
+  ID: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+  ListaMov: TMovimentos;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  ListaMov := Repo.Historico(ID);
+  Assert.IsTrue(Length(ListaMov)=1);
+  Assert.AreEqual('MIGRACAO',ListaMov[0].Tipo);
+  Assert.AreEqual('Saldo inicial - ABERTO',ListaMov[0].Motivo);
+end;
+
+procedure TTestFirebird.EstornoReceber;
+var
+  ID: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  BaixarTitulo(A,ID,15,1515);
+  Repo.Estornar(ID,UltimaBaixa(ID),'Pagamento incorreto');
+  Assert.AreEqual(1,Numero('select count(*) from lancamentos_financeiros where id='+IntToStr(ID)+
+    ' and status=''ABERTO'' and data_pagamento is null and valor_juros=0 and valor_pago=0'));
+end;
+
+procedure TTestFirebird.EstornoPagar;
+var
+  ID: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where tipo=''P''');
+  BaixarTitulo(A,ID,0,850.50);
+  Repo.Estornar(ID,UltimaBaixa(ID),'Fornecedor errado');
+  Assert.AreEqual(1,Numero('select count(*) from lancamentos_financeiros where tipo=''P'' and status=''ABERTO'''));
+end;
+
+procedure TTestFirebird.HistoricoJuros;
+var
+  ID: Integer;
+  Origem: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+  ListaMov: TMovimentos;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  BaixarTitulo(A,ID,15,1515);
+  Origem := UltimaBaixa(ID);
+  Repo.Estornar(ID,Origem,'Correção');
+  ListaMov := Repo.Historico(ID);
+  Assert.IsTrue(Length(ListaMov)=3);
+  Assert.AreEqual('ESTORNO',ListaMov[0].Tipo);
+  Assert.AreEqual('Correção',ListaMov[0].Motivo);
+  Assert.AreEqual(Origem,ListaMov[0].Origem);
+  Assert.AreEqual('BAIXA',ListaMov[1].Tipo);
+  Assert.AreEqual<Currency>(1515,ListaMov[0].Valor);
+  Assert.AreEqual<Currency>(15,ListaMov[1].Juros);
+end;
+
+procedure TTestFirebird.EstornoAberto;
+var
+  ID: Integer;
+begin
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  RecusarEstorno(ID,UltimaBaixa(ID),'Indevido');
+end;
+
+procedure TTestFirebird.EstornoSemMotivo;
+var
+  ID: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  BaixarTitulo(A,ID,0,1500);
+  RecusarEstorno(ID,UltimaBaixa(ID),'   ');
+  Assert.IsTrue(Length(Repo.Historico(ID))=2);
+end;
+
+procedure TTestFirebird.EstornoDuplicado;
+var
+  ID: Integer;
+  Origem: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  BaixarTitulo(A,ID,0,1500);
+  Origem := UltimaBaixa(ID);
+  Repo.Estornar(ID,Origem,'Duplicidade');
+  RecusarEstorno(ID,Origem,'Repetido');
+  Assert.IsTrue(Length(Repo.Historico(ID))=3);
+end;
+
+procedure TTestFirebird.EstornoObsoleto;
+var
+  ID: Integer;
+  Origem: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  BaixarTitulo(A,ID,0,1500);
+  Origem := UltimaBaixa(ID);
+  Repo.Estornar(ID,Origem,'Erro');
+  BaixarTitulo(B,ID,5,1505);
+  RecusarEstorno(ID,Origem,'Tela desatualizada');
+  Assert.AreEqual(1,Numero('select count(*) from lancamentos_financeiros where valor_pago=1505 and status=''BAIXADO'''));
+end;
+
+procedure TTestFirebird.EstornoRollback;
+var
+  ID: Integer;
+  Origem: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  BaixarTitulo(A,ID,0,1500);
+  Origem := UltimaBaixa(ID);
+  A.StartTransaction;
+  try
+    A.ExecSQL('execute procedure ESTORNAR_BAIXA(:id,:origem,:motivo)',[ID,Origem,'Teste']);
+    Assert.IsTrue(Length(Repo.Historico(ID))=3);
+  finally
+    A.Rollback;
+  end;
+  Assert.AreEqual(Origem,UltimaBaixa(ID));
+  Assert.AreEqual(1,Numero('select count(*) from lancamentos_financeiros where status=''BAIXADO'''));
+end;
+
+procedure TTestFirebird.HistoricoImutavel;
+var
+  ID: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  ID := Numero('select id from lancamentos_financeiros where numero_documento=''NF-1001''');
+  try
+    A.ExecSQL('delete from movimentos_financeiros where lancamento_id=:id',[ID]);
+    Assert.Fail('Exclusão indevida');
+  except
+    on E: EFDDBEngineException do
+      if Pos('EX_MOV_FIXO',UpperCase(E.Message))=0 then raise;
+  end;
+  Assert.IsTrue(Length(Repo.Historico(ID))=1);
+end;
+
+procedure TTestFirebird.EstornoLiberaPedido;
+var
+  ID: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+  ListaMov: TMovimentos;
+  PedidosRepo: IPedidoFinanceiroRepository;
+  Dados: TResumoRecebiveis;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  PrepararVenda(True);
+  GerarVenda(A,'');
+  ID := Numero('select id from lancamentos_financeiros where parcela=1');
+  BaixarTitulo(A,ID,0,100);
+  Repo.Estornar(ID,UltimaBaixa(ID),'Correção');
+  PedidosRepo := TPedidoFinanceiroRepository.Create(B);
+  Dados := PedidosRepo.Resumo(Pedido.ID);
+  Assert.IsFalse(Dados.TemBaixa);
+  Assert.AreEqual<Currency>(300,Dados.Saldo);
+  GravarPedido(A,Pedido,'CANCELADO');
+  ListaMov := Repo.Historico(ID);
+  Assert.AreEqual('CANCELAMENTO',ListaMov[0].Tipo);
+  Assert.AreEqual('GERACAO',ListaMov[3].Tipo);
+end;
+
+procedure TTestFirebird.EstornoMantemOutraBaixa;
+var
+  ID: Integer;
+  Repo: IMovimentoFinanceiroRepository;
+  PedidosRepo: IPedidoFinanceiroRepository;
+  Dados: TResumoRecebiveis;
+begin
+  Repo := TMovimentoFinanceiroRepository.Create(A);
+  PrepararVenda(True);
+  GerarVenda(A,'');
+  ID := Numero('select id from lancamentos_financeiros where parcela=1');
+  BaixarTitulo(A,ID,0,100);
+  BaixarTitulo(A,Numero('select id from lancamentos_financeiros where parcela=2'),0,100);
+  Repo.Estornar(ID,UltimaBaixa(ID),'Parcela errada');
+  PedidosRepo := TPedidoFinanceiroRepository.Create(B);
+  Dados := PedidosRepo.Resumo(Pedido.ID);
+  Assert.IsTrue(Dados.TemBaixa);
+  Assert.AreEqual<Currency>(200,Dados.Saldo);
 end;
 
 initialization

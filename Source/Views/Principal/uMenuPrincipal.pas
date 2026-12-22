@@ -1,4 +1,4 @@
-unit uMenuPrincipal;
+﻿unit uMenuPrincipal;
 
 interface
 
@@ -18,6 +18,8 @@ type
     btnPagar: TButton;
     btnReceber: TButton;
     btnBaixa: TButton;
+    btnEstorno: TButton;
+    btnHistoricoFin: TButton;
     btnBoleto: TButton;
     pnlCadastros: TPanel;
     lblCadastros: TLabel;
@@ -47,6 +49,8 @@ type
     actPagar: TAction;
     actReceber: TAction;
     actBaixa: TAction;
+    actEstorno: TAction;
+    actHistoricoFin: TAction;
     actBoleto: TAction;
     menu: TMainMenu;
     miCadastros: TMenuItem;
@@ -64,6 +68,8 @@ type
     miPagar: TMenuItem;
     miReceber: TMenuItem;
     miBaixa: TMenuItem;
+    miEstorno: TMenuItem;
+    miHistoricoFin: TMenuItem;
     miBoleto: TMenuItem;
     miFiscal: TMenuItem;
     miFiscal0: TMenuItem;
@@ -84,7 +90,7 @@ var
 
 implementation
 
-uses uPedidoFinanceiroRepository, uParcelamentoService, uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
+uses uEstornoFinanceiroService, uMovimentoFinanceiroRepository, uPedidoFinanceiroRepository, uParcelamentoService, uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
   uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal, uCentralFiscal;
 
 {$R *.dfm}
@@ -103,6 +109,8 @@ var
 begin
   Tela := TfrmGestaoTitulos.Create(Self);
   try
+    Tela.Movimentos := TEstornoFinanceiroService.Create(
+      TMovimentoFinanceiroRepository.Create(DataModule2.FDConnection1));
     Tela.Servico := TFinanceiroService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     if Sender = actPagar then
       Tela.cbOperacao.ItemIndex := 1
@@ -112,6 +120,16 @@ begin
     if (Sender = actBaixa) or (Sender = actBoleto) then
       Tela.cbSituacao.ItemIndex := 1;
 
+    if Sender = actEstorno then
+    begin
+      Tela.Caption := 'Estorno de baixa - selecione o título e clique em Estornar baixa';
+      Tela.cbSituacao.ItemIndex := 5;
+    end;
+    if Sender = actHistoricoFin then
+    begin
+      Tela.Caption := 'Histórico financeiro - selecione o título e clique em Histórico';
+      Tela.SomenteHistorico := True;
+    end;
     Tela.ShowModal;
   finally
     Tela.Free;
@@ -165,6 +183,8 @@ begin
   Tela := TfrmPedidos.Create(Self);
   try
     Tela.Financeiro := TPedidoFinanceiroService.Create(TPedidoFinanceiroRepository.Create(DataModule2.FDConnection1));
+    Tela.Movimentos := TEstornoFinanceiroService.Create(
+      TMovimentoFinanceiroRepository.Create(DataModule2.FDConnection1));
     Tela.Titulos := TFinanceiroService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     Tela.Servico := TPedidoService.Create(TGravacaoFireDAC.Create(DataModule2.FDConnection1));
     Tela.ShowModal;

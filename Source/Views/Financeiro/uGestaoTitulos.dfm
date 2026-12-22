@@ -287,6 +287,24 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     TabOrder = 7
     OnClick = btnValidarBoletoClick
   end
+  object btnEstorno: TButton
+    Left = 364
+    Top = 428
+    Width = 160
+    Height = 32
+    Caption = '&Estornar baixa'
+    TabOrder = 8
+    OnClick = EstornoClick
+  end
+  object btnHistorico: TButton
+    Left = 536
+    Top = 428
+    Width = 160
+    Height = 32
+    Caption = '&Hist'#243'rico'
+    TabOrder = 9
+    OnClick = HistoricoClick
+  end
   object btnFechar: TButton
     Left = 812
     Top = 428
@@ -295,7 +313,7 @@ object frmGestaoTitulos: TfrmGestaoTitulos
     Cancel = True
     Caption = '&Fechar'
     ModalResult = 2
-    TabOrder = 8
+    TabOrder = 10
   end
   object qryLancamentos: TFDQuery
     Connection = DataModule2.FDConnection1

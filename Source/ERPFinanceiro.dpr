@@ -11,12 +11,15 @@ uses
   uProduto in 'Models\uProduto.pas',
   uTitulo in 'Models\uTitulo.pas',
   uPedido in 'Models\uPedido.pas',
+  uMovimentoFinanceiro in 'Models\uMovimentoFinanceiro.pas',
   uParcela in 'Models\uParcela.pas',
+  uEstornoFinanceiroService in 'Services\uEstornoFinanceiroService.pas',
   uParcelamentoService in 'Services\uParcelamentoService.pas',
   uPedidoFinanceiroRepository in 'Repositories\uPedidoFinanceiroRepository.pas',
   uGerarFinanceiro in 'Views\Comercial\uGerarFinanceiro.pas',
   uNotaFiscal in 'Models\uNotaFiscal.pas',
   uEnderecoRepository in 'Repositories\uEnderecoRepository.pas',
+  uMovimentoFinanceiroRepository in 'Repositories\uMovimentoFinanceiroRepository.pas',
   uFinanceiroRepository in 'Repositories\uFinanceiroRepository.pas',
   uFiscalRepository in 'Repositories\uFiscalRepository.pas',
   uPedidoRepository in 'Repositories\uPedidoRepository.pas',
@@ -40,6 +43,7 @@ uses
   uCatalogo in 'Views\Cadastros\uCatalogo.pas' {frmCatalogo},
   uCadastro in 'Views\Cadastros\uCadastro.pas' {frmCadastro},
   uMenuPrincipal in 'Views\Principal\uMenuPrincipal.pas' {frmMenuPrincipal},
+  uJanelasFinanceiras in 'Views\Financeiro\uJanelasFinanceiras.pas',
   uGestaoTitulos in 'Views\Financeiro\uGestaoTitulos.pas' {frmGestaoTitulos},
   uDMConexao in 'Core\uDMConexao.pas' {DataModule2: TDataModule};
 
