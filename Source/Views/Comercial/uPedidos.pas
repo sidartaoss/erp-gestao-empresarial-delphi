@@ -3,7 +3,7 @@
 interface
 
 uses
-  uParcela, uParcelamentoService, uFinanceiroService, uPedidoService, uItemVenda, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
+  uEstornoFinanceiroService, uParcela, uParcelamentoService, uFinanceiroService, uPedidoService, uItemVenda, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls,
   Vcl.ExtCtrls, Vcl.ComCtrls, Vcl.Graphics, FireDAC.Comp.Client;
 
 type
@@ -84,6 +84,7 @@ type
     Servico: IPedidoService;
     Financeiro: IPedidoFinanceiroService;
     Titulos: IFinanceiroService;
+    Movimentos: IEstornoFinanceiroService;
   private
     FID, FVersao, FAlterando: Integer;
     FSituacao: string;
@@ -385,6 +386,7 @@ begin
       Tela := TfrmGestaoTitulos.Create(Self);
       try
         Tela.Servico := Titulos;
+        Tela.Movimentos := Movimentos;
         Tela.cbOperacao.ItemIndex := 2;
         Tela.cbOrigem.ItemIndex := 2;
         Tela.edPedido.Text := IntToStr(FID);

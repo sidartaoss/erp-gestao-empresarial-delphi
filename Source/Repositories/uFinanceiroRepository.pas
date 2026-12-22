@@ -23,6 +23,8 @@ var
   Consulta: string;
 begin
   Consulta := 'SELECT L.ID, L.TIPO, L.NUMERO_DOCUMENTO, P.NOME_RAZAO AS PESSOA, ' +
+    'case when L.STATUS=''BAIXADO'' then (select max(M.ID) from MOVIMENTOS_FINANCEIROS M ' +
+    'where M.LANCAMENTO_ID=L.ID) end BAIXA_ID, ' +
     'P.CPF_CNPJ, L.DATA_EMISSAO, L.DATA_VENCIMENTO, L.DATA_PAGAMENTO, ' +
     'L.VALOR_ORIGINAL, L.VALOR_JUROS, L.VALOR_PAGO, L.STATUS, L.PEDIDO_ID, ' +
     'case when L.PEDIDO_ID is null then ''Manual'' else ''Pedido'' end ORIGEM, ' +

@@ -108,10 +108,13 @@
         <DCCReference Include="..\Source\Models\uProduto.pas"/>
         <DCCReference Include="..\Source\Models\uTitulo.pas"/>
         <DCCReference Include="..\Source\Models\uPedido.pas"/>
+        <DCCReference Include="..\Source\Models\uMovimentoFinanceiro.pas"/>
         <DCCReference Include="..\Source\Models\uParcela.pas"/>
+        <DCCReference Include="..\Source\Services\uEstornoFinanceiroService.pas"/>
         <DCCReference Include="..\Source\Services\uParcelamentoService.pas"/>
         <DCCReference Include="..\Source\Models\uNotaFiscal.pas"/>
         <DCCReference Include="..\Source\Repositories\uEnderecoRepository.pas"/>
+        <DCCReference Include="..\Source\Repositories\uMovimentoFinanceiroRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uFinanceiroRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uFiscalRepository.pas"/>
         <DCCReference Include="..\Source\Repositories\uPedidoRepository.pas"/>
@@ -125,6 +128,7 @@
         <DCCReference Include="..\Source\Services\uTributacaoService.pas"/>
         <DCCReference Include="TestInjecao.pas"/>
         <DCCReference Include="TestServices.pas"/>
+        <DCCReference Include="TestEstornoFinanceiro.pas"/>
         <DCCReference Include="TestParcelamento.pas"/>
         <DCCReference Include="TestModels.pas"/>
         <DCCReference Include="TestRepositories.pas"/>

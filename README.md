@@ -1,16 +1,18 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 198 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.7.0-198%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 234 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.8.0-234%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.7.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.8.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+
+> **Atualização para v2.8.0** — Feche o ERP, faça backup da base v2.7.0 e aplique [14_MOVIMENTOS_FINANCEIROS.sql](Data/Migrations/14_MOVIMENTOS_FINANCEIROS.sql) uma única vez após a migração 13, com Firebird 3 e `isql -b -n -ch UTF8`. O script confirma a estrutura antes de importar os saldos. Em caso de falha, restaure o backup antes de repetir. O [preparo dos testes](Tests/Integracao.md) usa sua própria base.
 
 ## Menu principal
 
-![Menu principal com os cinco botões do painel Fiscal](docs/imagens/menu-central-fiscal.png)
+![Menu durante o desenvolvimento da v2.8.0 com Estorno de baixa e Histórico financeiro](docs/imagens/menu-estorno.png)
 
-A captura mostra a primeira disposição da v2.6.0. Na barra superior, os quatro novos comandos agora ficam dentro de **Fiscal**. Os botões do painel continuam disponíveis.
+O painel **Financeiro** permite [estornar baixas e consultar o histórico de cada título](#estorno-de-baixa-e-histórico-financeiro).
 
 Pressione **F7**, clique em **Pedidos de venda (F7)** no topo ou acesse **Comercial → Pedidos de venda**. Para acessar o módulo fiscal, pressione **F8** ou clique em **Gerenciar NF-e** no painel **Fiscal**. Para consultar os cadastros, abra **Produtos** ou **Tributação** no painel central. Para unidades e grupos, use o menu **Cadastros**.
 
@@ -311,6 +313,38 @@ Na consulta, a ficha mostra os dados em modo de leitura. O resumo conta produtos
 4. Clique em **Salvar rascunho**. O pedido recebe um número e os preços ficam registrados nos itens. O total soma os subtotais arredondados individualmente para centavos.
 5. **Confirmar pedido** bloqueia a edição. **Cancelar pedido** encerra um rascunho ou pedido confirmado e mantém o histórico. O cancelamento é definitivo.
 
+### Estorno de baixa e histórico financeiro
+
+1. Abra **Financeiro → Estorno de baixa**. A consulta inicia em **Baixado**. Selecione a conta a pagar ou a receber e clique em **Estornar baixa**.
+2. Confira documento, pessoa, principal, juros e valor baixado. Informe a justificativa no campo com contador de até 250 caracteres. **Revisar estorno** fica desabilitado se o texto estiver vazio ou contiver apenas espaços. Clique em **Revisar estorno** e confira a justificativa antes de escolher **Sim**. Para sair sem alterar o título, use **Voltar** ou escolha **Não** na confirmação. O estorno reabre o título e mantém o vencimento. Não transfere dinheiro, cancela boletos ou altera a NF-e.
+3. O título reaberto sai do filtro **Baixado**. Selecione **Todas** e clique em **Buscar** para consultá-lo. Em **Pedidos de venda → Consultar títulos**, feche a consulta para atualizar o saldo. Com uma única baixa de R$ 100,00 em um pedido de R$ 300,00, o estorno devolve o saldo a R$ 300,00. Outras baixas mantêm o bloqueio de cancelamento.
+4. Abra **Financeiro → Histórico financeiro**, selecione o documento e clique em **Histórico**. Filtre por tipo de movimento e selecione uma linha na grade para consultar os detalhes. A coluna **Operação** combina cor e texto. Ao selecionar **Estorno**, o painel inferior mostra a justificativa e o número do registro de origem. O registro de migração mostra o estado inicial na data de importação. A data de pagamento original aparece separadamente quando disponível. Cada estorno referencia a baixa ou o saldo migrado correspondente.
+
+#### Exemplo com a primeira parcela do pedido 3
+
+A parcela **PV-000003-001** foi baixada por R$ 100,00, sem juros. Antes de confirmar o estorno, confira a parcela e o motivo informado.
+
+![Confirmação do estorno da parcela 1 de 3 do pedido 3](docs/imagens/estorno-confirmacao.png)
+
+Após o estorno, a parcela sai da lista de títulos baixados. Os valores no rodapé passam a corresponder ao novo título selecionado.
+
+![Mensagem de reabertura do título após estorno](docs/imagens/estorno-sucesso.png)
+
+Como essa era a única parcela recebida, o saldo do pedido voltou a R$ 300,00 e o botão **Cancelar pedido** ficou disponível.
+
+![Pedido 3 confirmado com zero de três parcelas recebidas](docs/imagens/pedido-apos-estorno.png)
+
+No histórico, o estorno **#6** aponta para o saldo migrado **#3**. Uma nova baixa gerou o registro **#7** e preservou a justificativa anterior. As capturas mostram etapas da validação antes do ajuste final de largura das janelas.
+
+![Grade do histórico financeiro com o estorno selecionado e sua justificativa](docs/imagens/historico-financeiro-grade.png)
+
+<details>
+<summary>Conferir os três registros na visualização anterior do histórico</summary>
+
+![Histórico da parcela com a nova baixa, o estorno e a migração](docs/imagens/historico-financeiro-nova-baixa.png)
+
+</details>
+
 ### Gerar contas a receber pelo pedido
 
 Antes de usar a v2.7.0 em uma base v2.6.0, faça backup e aplique [13_PEDIDO_FINANCEIRO.sql](Data/Migrations/13_PEDIDO_FINANCEIRO.sql) uma única vez após o script 12, com Firebird 3 e `isql -b -n -ch UTF8`. Os títulos antigos permanecem manuais.
@@ -320,7 +354,7 @@ Antes de usar a v2.7.0 em uma base v2.6.0, faça backup e aplique [13_PEDIDO_FIN
 3. Confira os vencimentos e o total antes de confirmar. Em R$ 100,00 divididos em três parcelas, a última recebe o centavo restante. Cada parcela deve valer ao menos R$ 0,01.
 4. Use **Consultar títulos** para abrir a gestão financeira filtrada pelo pedido. Em F2, use os filtros **Origem** e **Pedido**. Ao fechar a consulta, F7 reflete as baixas parciais ou totais.
 5. A coluna **Financeiro** indica a situação por cor e texto. O painel mostra o principal recebido, o saldo em aberto, as parcelas recebidas e o percentual em valor, sem juros. Antes da geração, os valores financeiros aparecem como traços.
-6. A primeira baixa desabilita **Cancelar pedido**. O cancelamento confirmado do pedido cancela seus títulos em aberto na mesma transação. Se já houve baixa, o pedido permanece confirmado e as demais parcelas continuam em aberto. Esta versão não inclui estorno.
+6. A primeira baixa desabilita **Cancelar pedido**. O cancelamento confirmado do pedido cancela seus títulos em aberto na mesma transação. Enquanto houver baixa sem estorno, o pedido permanece confirmado e as demais parcelas continuam em aberto.
 
 Em homologação, gere o financeiro antes da NF-e. O exemplo usa dinheiro para pagamento à vista e crédito da loja para venda a prazo. Sem financeiro, mantém a hipótese original de dinheiro à vista. A geração a prazo fica bloqueada quando já existe NF-e vinculada. A geração financeira não transmite a nota nem movimenta estoque.
 
@@ -438,28 +472,28 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**198 de 198 testes aprovados** em duas execuções locais da v2.7.0. O selo estático reúne os resultados das duas suítes, sem falhas, erros, testes ignorados ou vazamentos reportados. A integração Comercial × Financeiro acrescentou 24 testes unitários de parcelamento e 10 de integração com Firebird.
+**234 de 234 testes aprovados** em duas execuções locais durante o desenvolvimento da v2.8.0, sem falhas, erros, testes ignorados ou vazamentos reportados. O selo estático resume as execuções abaixo. A versão acrescentou 24 testes unitários e 12 de integração para estorno e histórico financeiro.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
-| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 166/166 | 0 | 0 |
-| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 32/32 | 0 | 0 |
+| [Unitários](Tests/ERPFinanceiroTests.dproj) | Win32 | 190/190 | 0 | 0 |
+| [Integração com Firebird](Tests/ERPIntegracaoFirebird.dproj) | Win64 | 44/44 | 0 | 0 |
 
 ### Integração com Firebird e DUnitX
 
-O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 32 testes de integração independentemente da suíte Win32.
+O [projeto Win64](Tests/ERPIntegracaoFirebird.dproj) executa 44 testes de integração independentemente da suíte Win32.
 
 Cada caso acessa uma cópia descartável do banco de demonstração pelo Firebird 3 embarcado. Duas conexões FireDAC permitem verificar a visibilidade de um commit, o efeito de um rollback e conflitos de versão. A suíte também verifica cadastros, pedidos, baixa financeira e histórico fiscal local.
 
 Siga o [roteiro de preparação e execução](Tests/Integracao.md). O console apresenta o resultado e o DUnitX gera um relatório XML no formato NUnit.
 
-![DUnitX com duas conexões Firebird verificadas e 32 testes de integração aprovados](docs/imagens/testes-integracao-firebird-32.png)
+![DUnitX com duas conexões Firebird verificadas e 44 testes de integração aprovados](docs/imagens/testes-integracao-firebird-44.png)
 
 ### Testes unitários
 
-Na execução local da suíte Win32, o DUnitX registrou **166 testes aprovados de 166**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
+Na execução local da suíte Win32, o DUnitX registrou **190 testes aprovados de 190**, sem falhas, erros, casos ignorados ou vazamentos reportados. Os 24 casos de injeção de dependências verificam como os serviços interagem com repositórios simulados.
 
-![DUnitX com 166 testes encontrados e 166 aprovados](docs/imagens/testes-dunitx-166.png)
+![DUnitX com 190 testes encontrados e 190 aprovados](docs/imagens/testes-dunitx-190.png)
 
 Consulte o [exemplo de injeção de dependências](docs/arquitetura.md#injeção-de-dependências) para comparar a gravação de um pedido na aplicação e nos testes.
 
@@ -501,6 +535,7 @@ Na v2.2.0, **os 70 testes passaram** na execução local do DUnitX em Windows 32
 | [Modelos](Tests/TestModels.pas) | 25 | Documentos por tipo de pessoa, controle de endereços, GTIN, vigência, período, total, juros e numeração de NF-e |
 | [Repositórios](Tests/TestRepositories.pas) | 7 | Filtros opcionais, parâmetros de busca, limites de emissão e ordenação de catálogo sem abrir o Firebird |
 | [Serviços](Tests/TestServices.pas) | 48 | Cadastros (7), tributação (8), pedidos (10), financeiro (5) e NF-e (18) |
+| [Estorno](Tests/TestEstornoFinanceiro.pas) | 24 | Situação do título, baixa de origem, justificativa, histórico e falhas do repositório simulado |
 | [Parcelamento](Tests/TestParcelamento.pas) | 24 | Centavos, limites, intervalos, datas, estados e elegibilidade para gerar títulos |
 | [Injeção de dependências](Tests/TestInjecao.pas) | 24 | Pessoa (4), catálogo (4), pedidos (7), financeiro (3), NF-e (5) e dependência ausente (1) |
 
@@ -508,7 +543,7 @@ A taxa de aprovação mede os casos executados. A cobertura de linhas de código
 
 ### Como executar
 
-Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 166 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
+Abra [ERPFinanceiroTests.dproj](Tests/ERPFinanceiroTests.dproj) no Delphi 13, escolha **Base / Windows 32-bit**, compile com **Project → Build ERPFinanceiroTests** e execute com **Run → Run Without Debugging** (Ctrl+Shift+F9). Confira se o console exibe 190 testes aprovados, sem falhas, erros ou casos ignorados. Pressione Enter para fechar o console.
 
 A suíte usa as unidades do ERP em memória. Se escolher Debug, substitua Base por Debug no caminho do executável. O teste de limite captura uma exceção esperada. Com depuração, o Delphi pode interromper nesse ponto. Use Continue para retornar ao teste.
 
