@@ -1,12 +1,12 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 374 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.10.0--dev-374%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 374 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.10.0-374%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.10.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.10.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
-## Lançamentos financeiros manuais · v2.10.0-dev
+## Lançamentos financeiros manuais · v2.10.0
 
 Com o ERP fechado, faça e valide um backup da base v2.9.0. Após a migração 16, verifique se há documentos manuais repetidos antes de criar os índices únicos.
 
@@ -567,7 +567,7 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**374 de 374 testes aprovados** na v2.10.0-dev. As execuções locais registraram zero falhas, erros, testes ignorados ou vazamentos reportados. Desde a v2.9.0, foram adicionados 54 testes unitários e 24 de integração. O selo é estático. A correção visual da consulta vazia foi validada na interface após essas execuções.
+**374 de 374 testes aprovados** na v2.10.0. As execuções locais registraram zero falhas, erros, testes ignorados ou vazamentos reportados. Desde a v2.9.0, foram adicionados 54 testes unitários e 24 de integração. O selo é estático. A correção visual da consulta vazia foi validada na interface após essas execuções.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
