@@ -1,16 +1,16 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 234 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.8.0--dev-234%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 234 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.8.0-234%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.8.0-dev** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.8.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
-> **Atualização para v2.8.0-dev** — Feche o ERP, faça backup da base v2.7.0 e aplique [14_MOVIMENTOS_FINANCEIROS.sql](Data/Migrations/14_MOVIMENTOS_FINANCEIROS.sql) uma única vez após a migração 13, com Firebird 3 e `isql -b -n -ch UTF8`. O script confirma a estrutura antes de importar os saldos. Em caso de falha, restaure o backup antes de repetir. O [preparo dos testes](Tests/Integracao.md) usa sua própria base.
+> **Atualização para v2.8.0** — Feche o ERP, faça backup da base v2.7.0 e aplique [14_MOVIMENTOS_FINANCEIROS.sql](Data/Migrations/14_MOVIMENTOS_FINANCEIROS.sql) uma única vez após a migração 13, com Firebird 3 e `isql -b -n -ch UTF8`. O script confirma a estrutura antes de importar os saldos. Em caso de falha, restaure o backup antes de repetir. O [preparo dos testes](Tests/Integracao.md) usa sua própria base.
 
 ## Menu principal
 
-![Menu da v2.8.0-dev com Estorno de baixa e Histórico financeiro](docs/imagens/menu-estorno.png)
+![Menu durante o desenvolvimento da v2.8.0 com Estorno de baixa e Histórico financeiro](docs/imagens/menu-estorno.png)
 
 O painel **Financeiro** permite [estornar baixas e consultar o histórico de cada título](#estorno-de-baixa-e-histórico-financeiro).
 
@@ -472,7 +472,7 @@ Se a baixa ocorrer no dia da criação dos dados, confira estes resultados esper
 
 ## Testes automatizados com DUnitX
 
-**234 de 234 testes aprovados** em duas execuções locais da v2.8.0-dev, sem falhas, erros, testes ignorados ou vazamentos reportados. O selo estático resume as execuções abaixo. A versão acrescentou 24 testes unitários e 12 de integração para estorno e histórico financeiro.
+**234 de 234 testes aprovados** em duas execuções locais durante o desenvolvimento da v2.8.0, sem falhas, erros, testes ignorados ou vazamentos reportados. O selo estático resume as execuções abaixo. A versão acrescentou 24 testes unitários e 12 de integração para estorno e histórico financeiro.
 
 | Suíte | Plataforma | Aprovados | Falhas | Erros |
 | --- | --- | ---: | ---: | ---: |
