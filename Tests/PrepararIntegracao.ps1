@@ -23,7 +23,7 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 $sql = @("CREATE DATABASE '$($base.Replace("'","''"))' USER 'SYSDBA' DEFAULT CHARACTER SET UTF8;")
 foreach ($file in 'Migrations/01_ESTRUTURA_INICIAL','Migrations/02_CADASTROS','Migrations/03_ENDERECOS',
     'Seeds/04_DOCUMENTOS_DEMO','Migrations/05_PRODUTOS_TRIBUTACAO','Seeds/06_PRODUTOS_TRIBUTACAO_DEMO',
-    'Migrations/07_PEDIDOS_VENDA','Migrations/08_SITUACAO_PEDIDOS','Migrations/10_MODULO_FISCAL','Migrations/12_VALIDACOES_FISCAIS','Migrations/13_PEDIDO_FINANCEIRO','Migrations/14_MOVIMENTOS_FINANCEIROS') {
+    'Migrations/07_PEDIDOS_VENDA','Migrations/08_SITUACAO_PEDIDOS','Migrations/10_MODULO_FISCAL','Migrations/12_VALIDACOES_FISCAIS','Migrations/13_PEDIDO_FINANCEIRO','Migrations/14_MOVIMENTOS_FINANCEIROS','Migrations/15_BAIXAS_PARCIAIS','Migrations/16_STATUS_ESTORNO') {
     $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "../Data/$file.sql"))
     if ($text -match '(?im)^\s*(CONNECT|DROP DATABASE|CREATE DATABASE|INPUT|SHELL)\b') { throw "Comando externo em $file" }
     $sql += $text, 'COMMIT;', 'SET AUTODDL ON;'

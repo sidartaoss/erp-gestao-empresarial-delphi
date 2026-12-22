@@ -28,7 +28,7 @@ uses System.SysUtils;
 
 function PodeEstornar(const Status: string; Baixa: Integer): Boolean;
 begin
-  Result := (Status='BAIXADO') and (Baixa>0);
+  Result := ((Trim(Status)='BAIXADO') or (Trim(Status)='PARCIAL')) and (Baixa>0);
 end;
 
 constructor TEstornoFinanceiroService.Create(const Repo: IMovimentoFinanceiroRepository);

@@ -7,7 +7,8 @@ type
     ID, Origem: Integer;
     DataHora, Pagamento: TDateTime;
     Tipo, Motivo: string;
-    Principal, Juros, Valor: Currency;
+    Principal, Juros, Valor, Amortizado, Antes, Depois, Pendente: Currency;
+    TemSaldo: Boolean;
   end;
   TMovimentos = TArray<TMovimentoFinanceiro>;
 

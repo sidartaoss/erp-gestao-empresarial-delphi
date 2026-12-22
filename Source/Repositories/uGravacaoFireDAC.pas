@@ -13,7 +13,7 @@ type
     function GravarPessoa(const Pessoa: TPessoa; Enderecos: TEnderecos; Alterar: Boolean): Integer;
     function GravarCatalogo(const Dados: TRegistroCatalogo): Integer;
     function GravarPedido(const Pedido: TPedido; const Estado: string): Integer;
-    procedure BaixarTitulo(ID: Integer; Juros, Total: Currency);
+    procedure BaixarTitulo(ID: Integer; Juros, Total: Currency; Versao: Integer);
     procedure RegistrarNota(const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);
   end;
 
@@ -44,9 +44,9 @@ begin
   Result := uPedidoRepository.GravarPedido(FConexao, Pedido, Estado);
 end;
 
-procedure TGravacaoFireDAC.BaixarTitulo(ID: Integer; Juros, Total: Currency);
+procedure TGravacaoFireDAC.BaixarTitulo(ID: Integer; Juros, Total: Currency; Versao: Integer);
 begin
-  uFinanceiroRepository.BaixarTitulo(FConexao, ID, Juros, Total);
+  uFinanceiroRepository.BaixarTitulo(FConexao, ID, Juros, Total, Versao);
 end;
 
 procedure TGravacaoFireDAC.RegistrarNota(const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);

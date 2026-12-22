@@ -28,6 +28,12 @@ type
     dtFim: TDateTimePicker;
     btnBuscar: TButton;
     gridTitulos: TDBGrid;
+    lblPago: TLabel;
+    valorPago: TLabel;
+    lblSaldo: TLabel;
+    valorSaldo: TLabel;
+    lblProgresso: TLabel;
+    barraPrincipal: TProgressBar;
     lblOriginal: TLabel;
     valorOriginal: TLabel;
     lblJuros: TLabel;
@@ -57,6 +63,7 @@ type
     Servico: IFinanceiroService;
   private
     FFormato: TFormatSettings;
+    procedure AtualizarMovimento(ID: Integer; const Mensagem: string);
     procedure ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
     function ReferenciaTitulo: string;
     function ResumoAtual: TResumoTitulo;
@@ -72,7 +79,7 @@ implementation
 
 {$R *.dfm}
 
-uses uJanelasFinanceiras, uFinanceiroRepository, uConfirmacao, uDMConexao, uDocumentos;
+uses uBaixaFinanceira, uJanelasFinanceiras, uFinanceiroRepository, uDMConexao, uDocumentos;
 
 function TfrmGestaoTitulos.ReferenciaTitulo: string;
 begin
@@ -103,35 +110,62 @@ begin
   begin
     ID := FieldByName('ID').AsInteger;
     Baixa := FieldByName('BAIXA_ID').AsInteger;
-    Status := FieldByName('STATUS').AsString;
+    Status := Trim(FieldByName('STATUS').AsString);
+    Detalhe := 'Saldo principal após estorno '+Moeda(FieldByName('SALDO_RESTAURADO').AsCurrency);
+    if FieldByName('BAIXA_ANTERIOR').IsNull then Detalhe := Detalhe+'   •   Em aberto'
+    else Detalhe := Detalhe+'   •   Parcial';
     Referencia := ReferenciaTitulo;
     Pessoa := FieldByName('PESSOA').AsString;
-    Valores := 'Principal ' + Moeda(FieldByName('VALOR_ORIGINAL').AsCurrency) +
-      '    |    Juros ' + Moeda(FieldByName('VALOR_JUROS').AsCurrency) +
-      '    |    Baixa ' + Moeda(FieldByName('VALOR_PAGO').AsCurrency);
+    Valores := 'Última baixa #' + IntToStr(Baixa) + '   |   Valor ' + Moeda(FieldByName('ULTIMO_VALOR').AsCurrency) +
+      '   |   Juros ' + Moeda(FieldByName('ULTIMO_JUROS').AsCurrency);
   end;
   if not SolicitarMotivo(Self,Referencia,Pessoa,Valores,Motivo) then Exit;
-  Detalhe := Referencia + sLineBreak + Pessoa + sLineBreak + Valores;
+
   if (Trim(Motivo)='') or (Length(Trim(Motivo))>250) then
   begin
     ShowMessage('Informe a justificativa com até 250 caracteres.');
     Exit;
   end;
-  if not ConfirmarAcao('Estornar baixa',Detalhe + sLineBreak + Trim(Motivo) +
-    sLineBreak + 'Reabrir este título? O estorno não movimenta o banco.') then Exit;
+  if not ConfirmarMovimento(Self,Referencia,Pessoa,'Confirmar estorno',Valores,Detalhe,
+    'Original '+Moeda(qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency)+
+    '   |   Saldo atual '+Moeda(qryLancamentos.FieldByName('SALDO_PRINCIPAL').AsCurrency)+
+    sLineBreak+'O estorno desfaz a última baixa e não movimenta o banco.'+
+    sLineBreak+'Justificativa: '+Trim(Motivo),True) then Exit;
   try
     Movimentos.Estornar(ID,Baixa,Status,Motivo);
   except
     on E: Exception do
     begin
-      ShowMessage('Estorno não confirmado. Atualize a consulta. ' + E.Message);
-      btnBuscarClick(nil);
+      AtualizarMovimento(ID,'Estorno não confirmado. '+E.Message);
       Exit;
     end;
   end;
-  btnBuscarClick(nil);
-  qryLancamentos.Locate('ID',ID,[]);
-  ShowMessage('Baixa estornada. O título voltou a ficar em aberto.');
+  AtualizarMovimento(ID,Referencia+sLineBreak+'Última baixa estornada. '+Detalhe);
+end;
+
+procedure TfrmGestaoTitulos.AtualizarMovimento(ID: Integer; const Mensagem: string);
+var
+  Aviso: string;
+begin
+  Aviso := Mensagem;
+  try
+    qryLancamentos.DisableControls;
+    try
+      btnBuscarClick(nil);
+      if not ReposicionarTitulo(qryLancamentos,ID) then
+        Aviso := Aviso+sLineBreak+'O título saiu dos filtros atuais. Consulte a situação Todas para localizá-lo.';
+    finally
+      qryLancamentos.EnableControls;
+    end;
+    dsLancamentosDataChange(nil,nil);
+  except
+    on E: Exception do
+    begin
+      qryLancamentos.Close;
+      Aviso := Aviso+sLineBreak+'Falha ao atualizar a lista. Clique em Buscar. '+E.Message;
+    end;
+  end;
+  ShowMessage(Aviso);
 end;
 
 procedure TfrmGestaoTitulos.FormCreate(Sender: TObject);
@@ -175,6 +209,8 @@ begin
     FieldByName('TIPO').OnGetText := ExibirCampo;
     FieldByName('STATUS').OnGetText := ExibirCampo;
     FieldByName('DATA_VENCIMENTO').OnGetText := ExibirCampo;
+    FieldByName('VALOR_PAGO').OnGetText := ExibirCampo;
+    FieldByName('SALDO_PRINCIPAL').OnGetText := ExibirCampo;
     FieldByName('VALOR_ORIGINAL').OnGetText := ExibirCampo;
   end;
   dsLancamentosDataChange(nil, nil);
@@ -182,7 +218,7 @@ end;
 
 procedure TfrmGestaoTitulos.ExibirCampo(Sender: TField; var Text: string; DisplayText: Boolean);
 begin
-  Text := Sender.AsString;
+  Text := Trim(Sender.AsString);
   if Sender.FieldName = 'TIPO' then
   begin
     if Text = 'R' then Text := 'A receber'
@@ -190,19 +226,12 @@ begin
   end
   else if Sender.FieldName = 'STATUS' then
   begin
-    if Text = 'BAIXADO' then Text := 'Baixado'
-    else if Text = 'CANCELADO' then Text := 'Cancelado'
-    else if Text = 'ABERTO' then
-      case Sign(qryLancamentos.FieldByName('DATA_VENCIMENTO').AsDateTime - Date) of
-        -1: Text := 'Vencido';
-        0: Text := 'Vence hoje';
-      else
-        Text := 'A vencer';
-      end;
+    Text := SituacaoTitulo(Text,qryLancamentos.FieldByName('DATA_VENCIMENTO').AsDateTime,Date);
   end
   else if Sender.FieldName = 'DATA_VENCIMENTO' then
     Text := FormatDateTime('dd/mm/yyyy', Sender.AsDateTime, FFormato)
-  else if Sender.FieldName = 'VALOR_ORIGINAL' then
+  else if (Sender.FieldName='VALOR_ORIGINAL') or (Sender.FieldName='VALOR_PAGO') or
+    (Sender.FieldName='SALDO_PRINCIPAL') then
     Text := FormatCurr('#,##0.00', Sender.AsCurrency, FFormato);
 end;
 
@@ -214,10 +243,13 @@ begin
   if (Column.FieldName <> 'STATUS') or (gdSelected in State) or
     not qryLancamentos.Active or qryLancamentos.IsEmpty then Exit;
   Texto := Column.Field.DisplayText;
-  if Texto = 'Vencido' then gridTitulos.Canvas.Font.Color := clMaroon
+  if (Texto='Parcial') or (Texto='Vence hoje') then gridTitulos.Canvas.Font.Color := $00005A8C
+  else if (Texto='Vencido') or (Texto='Parcial vencido') then gridTitulos.Canvas.Font.Color := clMaroon
   else if Texto = 'Baixado' then gridTitulos.Canvas.Font.Color := clGreen
-  else if Texto = 'A vencer' then gridTitulos.Canvas.Font.Color := clNavy;
+  else if Texto = 'A vencer' then gridTitulos.Canvas.Font.Color := $00AA5500
+  else if Texto='Cancelado' then gridTitulos.Canvas.Font.Color := clGray;
   gridTitulos.DefaultDrawColumnCell(Rect, DataCol, Column, State);
+  gridTitulos.Canvas.Font.Assign(gridTitulos.Font);
 end;
 
 function TfrmGestaoTitulos.Moeda(Valor: Currency): string;
@@ -228,9 +260,10 @@ end;
 function TfrmGestaoTitulos.ResumoAtual: TResumoTitulo;
 begin
   with qryLancamentos do
-    Result := ResumirTitulo(FieldByName('STATUS').AsString, FieldByName('TIPO').AsString,
-      FieldByName('VALOR_ORIGINAL').AsCurrency, FieldByName('VALOR_JUROS').AsCurrency,
-      FieldByName('VALOR_PAGO').AsCurrency, FieldByName('DATA_VENCIMENTO').AsDateTime, Date);
+    Result := ResumirTitulo(FieldByName('STATUS').AsString,FieldByName('TIPO').AsString,
+      FieldByName('SALDO_PRINCIPAL').AsCurrency,FieldByName('VALOR_JUROS').AsCurrency,
+      FieldByName('VALOR_PAGO').AsCurrency,FieldByName('REFERENCIA').AsDateTime,Date,
+      FieldByName('JUROS_PENDENTES').AsCurrency,FieldByName('VERSAO').AsInteger);
 end;
 
 procedure TfrmGestaoTitulos.dsLancamentosDataChange(Sender: TObject; Field: TField);
@@ -244,7 +277,10 @@ begin
   valorOriginal.Caption := '-';
   valorJuros.Caption := '-';
   valorTotal.Caption := '-';
-  lblTotal.Caption := 'Total atualizado';
+  valorPago.Caption := '-';
+  valorSaldo.Caption := '-';
+  barraPrincipal.Position := 0;
+  lblProgresso.Caption := 'Principal quitado —';
   if not qryLancamentos.Active or qryLancamentos.IsEmpty then Exit;
   btnHistorico.Enabled := True;
   btnEstorno.Enabled := not SomenteHistorico and PodeEstornar(
@@ -252,11 +288,30 @@ begin
     qryLancamentos.FieldByName('BAIXA_ID').AsInteger);
   Resumo := ResumoAtual;
   valorOriginal.Caption := Moeda(qryLancamentos.FieldByName('VALOR_ORIGINAL').AsCurrency);
-  if qryLancamentos.FieldByName('STATUS').AsString = 'BAIXADO' then
-    lblTotal.Caption := 'Valor pago'
-  else if not Resumo.PodeBaixar then Exit;
-  valorJuros.Caption := Moeda(Resumo.Juros);
-  valorTotal.Caption := Moeda(Resumo.Total);
+  with qryLancamentos do
+  begin
+    valorPago.Caption := Moeda(FieldByName('VALOR_PAGO').AsCurrency);
+    valorSaldo.Caption := Moeda(FieldByName('SALDO_PRINCIPAL').AsCurrency);
+    if FieldByName('VALOR_ORIGINAL').AsCurrency>0 then
+      barraPrincipal.Position := Round(10000*(FieldByName('VALOR_AMORTIZADO').AsCurrency /
+        FieldByName('VALOR_ORIGINAL').AsCurrency));
+  end;
+  lblProgresso.Caption := 'Principal quitado   '+FormatFloat('0.00',barraPrincipal.Position/100,FFormato)+'%';
+  if Resumo.PodeBaixar then
+  begin
+    valorJuros.Caption := Moeda(Resumo.Juros);
+    valorTotal.Caption := Moeda(Resumo.Total);
+  end
+  else
+  begin
+    valorJuros.Caption := Moeda(0);
+    valorTotal.Caption := Moeda(0);
+  end;
+  valorOriginal.Hint := valorOriginal.Caption;
+  valorSaldo.Hint := valorSaldo.Caption;
+  valorJuros.Hint := valorJuros.Caption;
+  valorTotal.Hint := valorTotal.Caption;
+  valorPago.Hint := valorPago.Caption;
   btnBaixar.Enabled := Resumo.PodeBaixar;
   btnValidarBoleto.Enabled := Resumo.PodePrepararBoleto;
 end;
@@ -264,26 +319,29 @@ end;
 procedure TfrmGestaoTitulos.btnBaixarClick(Sender: TObject);
 var
   Resumo: TResumoTitulo;
+  ID: Integer;
+  Aviso: string;
 begin
   if not btnBaixar.Enabled then Exit;
+  ID := qryLancamentos.FieldByName('ID').AsInteger;
   Resumo := ResumoAtual;
   if not Resumo.PodeBaixar then Exit;
-  if not ConfirmarAcao('Confirmar baixa', Format('Confirmar a baixa de %s (%s) por %s?',
-    [qryLancamentos.FieldByName('NUMERO_DOCUMENTO').AsString,
-     qryLancamentos.FieldByName('PESSOA').AsString, Moeda(Resumo.Total)])) then Exit;
-
+  with qryLancamentos do
+    if not RevisarBaixa(Self,ReferenciaTitulo,FieldByName('PESSOA').AsString,
+      FieldByName('VALOR_ORIGINAL').AsCurrency,FieldByName('VALOR_PAGO').AsCurrency,Resumo) then Exit;
   try
-    Servico.BaixarTitulo(qryLancamentos.FieldByName('ID').AsInteger,
-      Resumo);
+    Servico.BaixarTitulo(ID,Resumo);
   except
     on E: Exception do
     begin
-        ShowMessage('Erro na transação: ' + E.Message);
-        Exit;
+      AtualizarMovimento(ID,'Baixa não confirmada. '+E.Message);
+      Exit;
     end;
   end;
-  btnBuscarClick(nil);
-  ShowMessage('Título baixado com sucesso.');
+  if Resumo.ValorBaixa<Resumo.Total then Aviso := 'Baixa parcial registrada.'
+  else Aviso := 'Título quitado.';
+  AtualizarMovimento(ID,Aviso+sLineBreak+ReferenciaTitulo+sLineBreak+
+    'Valor da baixa '+Moeda(Resumo.ValorBaixa)+'   |   Saldo restante '+Moeda(Resumo.Total-Resumo.ValorBaixa));
 end;
 
 procedure TfrmGestaoTitulos.btnValidarBoletoClick(Sender: TObject);

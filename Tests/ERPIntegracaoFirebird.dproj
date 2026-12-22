@@ -108,8 +108,10 @@
         <DCCReference Include="..\Source\Models\uProduto.pas"/>
         <DCCReference Include="..\Source\Models\uTitulo.pas"/>
         <DCCReference Include="..\Source\Models\uPedido.pas"/>
+        <DCCReference Include="..\Source\Models\uPagamentoParcial.pas"/>
         <DCCReference Include="..\Source\Models\uMovimentoFinanceiro.pas"/>
         <DCCReference Include="..\Source\Models\uParcela.pas"/>
+        <DCCReference Include="..\Source\Services\uBaixaFinanceiraService.pas"/>
         <DCCReference Include="..\Source\Services\uEstornoFinanceiroService.pas"/>
         <DCCReference Include="..\Source\Services\uParcelamentoService.pas"/>
         <DCCReference Include="..\Source\Repositories\uPedidoFinanceiroRepository.pas"/>

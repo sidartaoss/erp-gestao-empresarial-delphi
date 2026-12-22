@@ -5,7 +5,7 @@ interface
 type
   TEstadoRecebiveis = (erNaoGerado, erAberto, erParcial, erRecebido, erCancelado);
   TResumoRecebiveis = record
-    Quantidade, Baixados, Cancelados: Integer;
+    Quantidade, Baixados, Cancelados, Parciais: Integer;
     Recebido, Saldo: Currency;
     function Percentual: Double;
     function TemBaixa: Boolean;
@@ -38,7 +38,7 @@ end;
 
 function TResumoRecebiveis.TemBaixa: Boolean;
 begin
-  Result := Baixados > 0;
+  Result := (Baixados > 0) or (Parciais > 0);
 end;
 
 end.

@@ -22,7 +22,7 @@ type
     function GravarPessoa(const Pessoa: TPessoa; Enderecos: TEnderecos; Alterar: Boolean): Integer;
     function GravarCatalogo(const Dados: TRegistroCatalogo): Integer;
     function GravarPedido(const Pedido: TPedido; const Estado: string): Integer;
-    procedure BaixarTitulo(ID: Integer; Juros, Total: Currency);
+    procedure BaixarTitulo(ID: Integer; Juros, Total: Currency; Versao: Integer);
     procedure RegistrarNota(const Nota: TNotaFiscal; const Estado: string; Codigo: Integer; const Motivo, Resposta, XML, Chave, Protocolo: string);
   end;
 
@@ -98,7 +98,7 @@ begin
   Result := 42;
 end;
 
-procedure TMockGravacao.BaixarTitulo(ID: Integer; Juros, Total: Currency);
+procedure TMockGravacao.BaixarTitulo(ID: Integer; Juros, Total: Currency; Versao: Integer);
 begin
   Valor := Total;
   Registrar('BaixarTitulo');

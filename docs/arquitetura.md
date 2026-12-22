@@ -1,4 +1,4 @@
-# Arquitetura do ERP · v2.8.0
+# Arquitetura do ERP · v2.9.0
 
 Abra [ERPFinanceiro.dproj](../Source/ERPFinanceiro.dproj) no Delphi 13. O projeto mantém os caminhos das unidades no DPR e no DPROJ. Cada formulário visual permanece com o PAS e o DFM na mesma pasta.
 
@@ -107,6 +107,8 @@ A procedure bloqueia o pedido confirmado e confere o total da venda. A chave ún
 
 ## Estorno e histórico financeiro
 
-O menu injeta o serviço de estorno na gestão de títulos e em pedidos. O serviço valida o estado e a justificativa antes de chamar o repositório. A consulta carrega o identificador do último movimento junto com o título baixado. A procedure ESTORNAR_BAIXA bloqueia o título e compara esse identificador antes de reabri-lo. Uma nova baixa invalida a seleção antiga.
+O menu injeta o serviço de estorno na gestão de títulos e em pedidos. O serviço valida o estado e a justificativa antes de chamar o repositório. A consulta carrega o identificador da última baixa ativa junto com o título. A procedure ESTORNAR_BAIXA bloqueia o título e compara esse identificador antes de reabri-lo. Uma nova baixa invalida a seleção antiga.
 
-A migração 14 registra o saldo inicial dos títulos existentes. O gatilho LANC_HISTORICO acompanha geração, baixa e cancelamento, inclusive pelo pedido. O estorno conserva principal, juros, valor pago e data de pagamento na mesma transação da reabertura. O vínculo único com a origem impede repetição. O histórico bloqueia UPDATE e DELETE. Não há identificação individual do operador nesta versão.
+A migração 14 registra o saldo inicial dos títulos existentes. Desde a migração 15, LANC_HISTORICO registra geração e cancelamento. BAIXAR_TITULO bloqueia a linha, confere versão, saldo e juros, grava o movimento e atualiza o acumulado na mesma transação. ESTORNAR_BAIXA restaura a referência de juros, o estado anterior e o vínculo com a baixa anterior. Ambas incrementam a versão. O saldo principal é calculado pelo Firebird. O estorno conserva principal, juros, valor pago e data de pagamento na mesma transação da reabertura. O vínculo único com a origem impede repetição. O histórico bloqueia UPDATE e DELETE. Não há identificação individual do operador nesta versão.
+
+A migração 16 remove o espaço final que o Firebird podia acrescentar ao retornar ABERTO no estorno. A consulta e os serviços também normalizam a situação. A tela reposiciona a seleção pelo ID após cada operação e indica quando o filtro exclui o título.

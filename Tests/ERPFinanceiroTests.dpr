@@ -15,8 +15,10 @@ uses
   uProduto in '..\Source\Models\uProduto.pas',
   uTitulo in '..\Source\Models\uTitulo.pas',
   uPedido in '..\Source\Models\uPedido.pas',
+  uPagamentoParcial in '..\Source\Models\uPagamentoParcial.pas',
   uMovimentoFinanceiro in '..\Source\Models\uMovimentoFinanceiro.pas',
   uParcela in '..\Source\Models\uParcela.pas',
+  uBaixaFinanceiraService in '..\Source\Services\uBaixaFinanceiraService.pas',
   uEstornoFinanceiroService in '..\Source\Services\uEstornoFinanceiroService.pas',
   uParcelamentoService in '..\Source\Services\uParcelamentoService.pas',
   uNotaFiscal in '..\Source\Models\uNotaFiscal.pas',
@@ -35,6 +37,7 @@ uses
   uTributacaoService in '..\Source\Services\uTributacaoService.pas',
   TestInjecao in 'TestInjecao.pas',
   TestServices in 'TestServices.pas',
+  TestBaixaFinanceira in 'TestBaixaFinanceira.pas',
   TestEstornoFinanceiro in 'TestEstornoFinanceiro.pas',
   TestParcelamento in 'TestParcelamento.pas',
   TestModels in 'TestModels.pas',
@@ -57,7 +60,7 @@ begin
   Logger := TDUnitXConsoleLogger.Create(True);
   Runner.AddLogger(Logger);
   Results := Runner.Execute;
-  if not Results.AllPassed or (Results.PassCount <> 190) then
+  if not Results.AllPassed or (Results.PassCount <> 230) then
     ExitCode := 1;
 end;
 
