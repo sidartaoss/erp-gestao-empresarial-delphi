@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 400" fill="none">
+<defs>
+<linearGradient id="top" x2="1" y2="1"><stop stop-color="#53dfff"/><stop offset=".46" stop-color="#1676ff"/><stop offset="1" stop-color="#1723bf"/></linearGradient>
+<linearGradient id="edge"><stop stop-color="#068bff"/><stop offset=".46" stop-color="#1252e4"/><stop offset=".5" stop-color="#51eaff"/><stop offset=".54" stop-color="#005cef"/><stop offset="1" stop-color="#1329a0"/></linearGradient>
+<filter id="blur" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+<path id="diamond" d="M120 118 Q107 110 120 102 L256 30 Q270 23 284 30 L420 102 Q433 110 420 118 L284 190 Q270 197 256 190Z"/>
+<g id="layer">
+<use href="#diamond" y="22" stroke="#188bff" stroke-width="9" filter="url(#blur)"/>
+<path d="M113.5 110 V130 Q114 135 120 138 L256 210 Q270 217 284 210 L420 138 Q426 135 426.5 130 V110" fill="url(#edge)" stroke="#42bcff"/>
+<use href="#diamond" fill="url(#top)" stroke="#85ebff" stroke-width="2"/>
+<use href="#diamond" transform="translate(27 11) scale(.9)" stroke="white" opacity=".32"/>
+</g>
+<g id="node"><circle r="12" fill="#008cff" filter="url(#blur)"/><circle r="5" stroke="#57dbff" fill="#103880"/><circle r="2" fill="white"/></g>
+</defs>
+<g stroke="#328cff" stroke-width="1.3">
+<path d="M0 130L80 173V205L260 300 465 190V153L540 113M30 290L150 226M372 248L497 314M170 266L66 322H8M302 305L402 360H514M354 90L445 41H510M188 112L95 62H32"/>
+<path stroke-dasharray="4 6" d="M21 190L175 272 270 222 501 100M87 355L420 177 530 236M270 10V390"/>
+</g>
+<use href="#node" x="80" y="173"/><use href="#node" x="465" y="153"/><use href="#node" x="497" y="314"/><use href="#node" x="66" y="322"/><use href="#node" x="402" y="360"/><use href="#node" x="95" y="62"/><use href="#node" x="445" y="41"/>
+<use href="#layer" y="140" opacity=".65"/><use href="#layer" y="82" opacity=".85"/><use href="#layer" y="24"/>
+<g transform="matrix(1 .53 -1 .53 270 70)" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M13 100H107M27 78V60M58 78V38M89 78V14"/>
+</g>
+</svg>
