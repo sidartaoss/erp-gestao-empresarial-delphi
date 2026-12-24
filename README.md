@@ -4,13 +4,13 @@
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.10.1** · [Demo Win32 com Firebird Embedded e auditoria](docs/distribuicao-demo.md) · [Assistente de IA](https://assistente-ia-suporte-erp.streamlit.app/) · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.10.1** · [Demo Win32 com Firebird Embedded e auditoria](docs/distribuicao-demo.md) · [Assistente de IA · PoC 1 v1.1.1](https://assistente-ia-suporte-erp.streamlit.app/) · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
 ## Demonstração portátil v2.10.1
 
 [Guia rápido](docs/LEIA-ME-DEMO.md) · [Teste em Windows limpo](docs/maquina-limpa.md) · [Auditoria dos binários](docs/AVISOS-TERCEIROS.md)
 
-A Demo usa Firebird Embedded Win32 e dados fictícios. O cadastro de endereços é manual, boletos e transmissão fiscal ficam bloqueados. Acesse **Ajuda → Assistente de suporte com IA (online)** sem enviar dados do cadastro. Use apenas dados fictícios.
+A Demo usa Firebird Embedded Win32 e dados fictícios. O cadastro de endereços é manual, boletos e transmissão fiscal ficam bloqueados.
 
 **A [release v2.10.1](https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.10.1) contém o código-fonte.** A distribuição do executável depende da confirmação das licenças. A homologação ocorreu no Windows de desenvolvimento. A portabilidade em uma instalação limpa permanece sem teste.
 
@@ -28,6 +28,31 @@ As execuções registradas em 23/12/2026 aprovaram [284 testes Win32](docs/image
 ![Validação local da prévia](docs/imagens/demo-xml.png)
 
 </details>
+
+## Assistente de suporte com IA — PoC 1 v1.1.1
+
+[Abrir o assistente no Streamlit](https://assistente-ia-suporte-erp.streamlit.app/) · [Release da PoC 1 v1.1.1](https://github.com/sidartaoss/assistente-ia-suporte-erp/releases/tag/v1.1.1)
+
+1. Com acesso à internet, abra **Ajuda → Assistente de suporte com IA (online)** no ERP ou use o link acima. O assistente abre no navegador.
+2. Na barra lateral, abra **Guia da Demo v2.10.1**. Inclua “Demo” na pergunta para consultar as regras da edição demonstrativa. Experimente “Como consultar CEP na Demo?”.
+3. Clique em **Conferir fontes**. Para esse exemplo, a fonte **Guia da Demo v2.10.1 · CEP** explica que o endereço deve ser preenchido manualmente.
+
+O guia complementa o manual-base do ERP v2.10.0 e funciona com a opção **Usar IA da Groq** desativada. Se você ativar a opção, perguntas elegíveis e trechos do manual poderão ser enviados à Groq. Use apenas dados fictícios e evite informações pessoais ou confidenciais.
+
+### Homologação do assistente em produção
+
+No Streamlit Community Cloud, **6 de 6 respostas e 6 de 6 fontes** corresponderam ao guia. Com a Groq desativada, o assistente indicou menos de 0,01 s de processamento em cada consulta documental.
+
+| Tema testado | Orientação confirmada |
+| --- | --- |
+| Firebird Embedded | Extrair a Demo completa em uma pasta local gravável. |
+| CEP | Preencher o endereço manualmente. |
+| Boleto | A preparação de boletos está bloqueada. |
+| SEFAZ | Validar o XSD e simular rejeições localmente. |
+| DANFE | Usar a prévia XML do pedido 2 para gerar o PDF sem valor fiscal. |
+| Acesso ao assistente | Abrir o assistente online pelo menu Ajuda. |
+
+[Consultar as seis perguntas e as fontes verificadas na PoC 1](https://github.com/sidartaoss/assistente-ia-suporte-erp/blob/0b909f99cc21b8c55291019adc80ab3276eb5086/README.md#homologação-em-produção)
 
 ## Lançamentos financeiros manuais · v2.10.0
 
