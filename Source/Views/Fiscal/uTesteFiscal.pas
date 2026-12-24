@@ -11,7 +11,7 @@ procedure AbrirPDF(const Caminho: string);
 
 implementation
 
-uses System.SysUtils, System.IOUtils, System.RegularExpressions, System.Types,
+uses uConfiguracao, System.SysUtils, System.IOUtils, System.RegularExpressions, System.Types,
   Vcl.ExtCtrls, Vcl.Graphics, Vcl.Grids, Vcl.DBGrids, Winapi.Windows, Winapi.ShellAPI,
   Vcl.Forms, Vcl.StdCtrls, Vcl.Controls, FireDAC.Comp.Client, FireDAC.Stan.Param,
   Data.DB, uFiscalRepository, uDMConexao, ACBrNFe, ACBrNFeDANFeFPDF, ACBrDFe.Conversao,
@@ -42,6 +42,8 @@ type
 
 function PastaDemonstracao: string;
 begin
+  if ModoDemo then
+    Exit(TPath.Combine(ExtractFilePath(ParamStr(0)), 'Data\PDF'));
   Result := GetEnvironmentVariable('LOCALAPPDATA');
   if Result<>'' then Result := TPath.Combine(Result,'ERPFinanceiro\Homologacao\Demonstracao');
 end;

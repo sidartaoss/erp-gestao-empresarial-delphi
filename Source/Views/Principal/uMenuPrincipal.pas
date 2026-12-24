@@ -73,8 +73,11 @@ type
     miBoleto: TMenuItem;
     miFiscal: TMenuItem;
     miFiscal0: TMenuItem;
+    miAjuda: TMenuItem;
+    miAssistente: TMenuItem;
     miSistema: TMenuItem;
     miSair: TMenuItem;
+    procedure AbrirAssistente(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure AbrirFinanceiro(Sender: TObject);
     procedure AbrirCadastro(Sender: TObject);
@@ -90,13 +93,29 @@ var
 
 implementation
 
-uses uLancamentoFinanceiroRepository, uLancamentoFinanceiroService, uEstornoFinanceiroService, uMovimentoFinanceiroRepository, uPedidoFinanceiroRepository, uParcelamentoService, uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
+uses Winapi.Windows, Winapi.ShellAPI, Vcl.Dialogs, uConfiguracao, uLancamentoFinanceiroRepository, uLancamentoFinanceiroService, uEstornoFinanceiroService, uMovimentoFinanceiroRepository, uPedidoFinanceiroRepository, uParcelamentoService, uGravacaoFireDAC, uCadastroService, uTributacaoService, uPedidoService, uFinanceiroService, uNFeService,
   uPessoa, uProduto, uDMConexao, uGestaoTitulos, uCadastro, uCatalogo, uPedidos, uFiscal, uCentralFiscal;
 
 {$R *.dfm}
 
+procedure TfrmMenuPrincipal.AbrirAssistente(Sender: TObject);
+begin
+  if NativeInt(ShellExecute(Handle, 'open', PChar(URLAssistente), nil, nil, SW_SHOWNORMAL)) <= 32 then
+    ShowMessage('Abra o assistente no navegador: ' + URLAssistente);
+end;
+
 procedure TfrmMenuPrincipal.FormActivate(Sender: TObject);
 begin
+  lblVersao.Caption := 'v' + VersaoERP;
+  if ModoDemo then
+  begin
+    Caption := 'ERP Empresarial | DEMONSTRAÇÃO | Use somente dados fictícios';
+    lblNome.Caption := 'ERP Empresarial • DEMO';
+    lblFiscalStatus.Caption := 'Somente prévia local';
+    lblConexao.Caption := 'Firebird Embedded • Base de demonstração';
+    actBoleto.Enabled := False;
+    Exit;
+  end;
   if DataModule2.FDConnection1.Connected then
     lblConexao.Caption := 'Firebird conectado'
   else

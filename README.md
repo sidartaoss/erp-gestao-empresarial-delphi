@@ -1,10 +1,33 @@
 # ERP Gestão Empresarial em Delphi
 
-[![DUnitX – 374 testes aprovados](https://img.shields.io/badge/DUnitX%20v2.10.0-374%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
+[![DUnitX – 374 testes aprovados](https://img.shields.io/badge/DUnitX%20antes%20do%20ajuste%20fiscal-374%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.10.0** · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.10.1** · [Demo Win32 com Firebird Embedded e auditoria](docs/distribuicao-demo.md) · [Assistente de IA](https://assistente-ia-suporte-erp.streamlit.app/) · [Arquitetura e organização do projeto](docs/arquitetura.md).
+
+## Demonstração portátil v2.10.1
+
+[Guia rápido](docs/LEIA-ME-DEMO.md) · [Teste em Windows limpo](docs/maquina-limpa.md) · [Auditoria dos binários](docs/AVISOS-TERCEIROS.md)
+
+A Demo usa Firebird Embedded Win32 e dados fictícios. O cadastro de endereços é manual, boletos e transmissão fiscal ficam bloqueados. Acesse **Ajuda → Assistente de suporte com IA (online)** sem enviar dados do cadastro. Use apenas dados fictícios.
+
+**A [release v2.10.1](https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.10.1) contém o código-fonte.** A distribuição do executável depende da confirmação das licenças. A homologação ocorreu no Windows de desenvolvimento. A portabilidade em uma instalação limpa permanece sem teste.
+
+Para compilar, consulte os [pré-requisitos](docs/distribuicao-demo.md), execute `./Scripts/PrepararDemo.ps1` na raiz em PowerShell 7 e abra `Source/ERPFinanceiro.dproj` no Delphi 13. Selecione **Demo / Win32** e execute **Project → Build**. A configuração padrão continua sendo Debug.
+
+A base inclui 10 produtos, 5 clientes e 3 fornecedores. Consulte DEMO-REC para ver uma baixa parcial e DEMO-PAG para conferir o estorno. No pedido 2, valide o XML e gere o DANFE demonstrativo. A Central Fiscal reutiliza a última prévia da sessão quando o pedido, o emitente e o conteúdo fiscal coincidem.
+
+As execuções registradas em 23/12/2026 aprovaram [284 testes Win32](docs/imagens/demo-unitarios.png) e [90 de integração Win64](docs/imagens/demo-integracao.png), antes da alteração de reutilização da prévia. Os testes SQL da base Demo são independentes.
+
+<details>
+<summary>Ver a homologação do pedido, estorno e XML</summary>
+
+![Pedido confirmado e parcelado](docs/imagens/demo-pedido.png)
+![Estorno com referência à baixa original](docs/imagens/demo-estorno.png)
+![Validação local da prévia](docs/imagens/demo-xml.png)
+
+</details>
 
 ## Lançamentos financeiros manuais · v2.10.0
 

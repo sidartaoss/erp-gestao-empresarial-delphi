@@ -254,6 +254,12 @@ begin
         Acao.Visible := Local;
       end;
   end;
+  if ModoDemo and not Local then
+  begin
+    Acao.Enabled := False;
+    Detalhe.Lines.Add('DEMO permite apenas simulações locais.');
+    Exit;
+  end;
   if not Local and (Modo in [mcConsulta,mcCancelamento]) and
      (Trim(LerFiscal.NumeroSerie) = '') then
   begin

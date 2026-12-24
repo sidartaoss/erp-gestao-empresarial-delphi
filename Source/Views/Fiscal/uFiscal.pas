@@ -57,12 +57,36 @@ type
 
 implementation
 
-uses uNotaFiscal, uFiscalRepository, uConfiguracao, System.IOUtils,
+uses uNotaFiscal, uFiscalRepository, uConfiguracao, System.IOUtils, System.RegularExpressions,
   Vcl.Dialogs, ACBrNFe, ACBrNFeNotasFiscais, ACBrNFeDANFeFPDF,
   ACBrDFeSSL, ACBrDFe.Conversao, ACBrNFe.Conversao, pcnConversao,
   pcnConversaoNFe, uDMConexao, uConfirmacao, uGerarNFe, uPreviaXML, uTesteFiscal;
 
 {$R *.dfm}
+
+// A Central abre outro formulário. Guarde somente a última prévia na sessão.
+var
+  UltimoPedidoDemo, UltimoEmitenteDemo: Integer;
+  UltimoXMLDemo, UltimoConteudoDemo: string;
+
+function XMLDaSessao(const XML: string; Pedido, Emitente: Integer;
+  ParaPDF: Boolean): string;
+var
+  Conteudo: string;
+begin
+  Result := XML;
+  // A chave, código, dígito e instante variam entre duas simulações.
+  // Qualquer outra alteração exige a nova prévia.
+  Conteudo := TRegEx.Replace(XML, 'Id="NFe[0-9]{44}"', '');
+  Conteudo := TRegEx.Replace(Conteudo, '<(cNF|cDV|dhEmi)>[^<]+</\1>', '');
+  if ParaPDF and (Pedido = UltimoPedidoDemo) and (Emitente = UltimoEmitenteDemo)
+    and (UltimoXMLDemo <> '') and (Conteudo = UltimoConteudoDemo) then
+    Exit(UltimoXMLDemo);
+  UltimoPedidoDemo := Pedido;
+  UltimoEmitenteDemo := Emitente;
+  UltimoConteudoDemo := Conteudo;
+  UltimoXMLDemo := XML;
+end;
 
 function Selecionado(C: TComboBox): Integer;
 begin
@@ -180,6 +204,17 @@ begin
   Danfe.Enabled := Acoes.Danfe;
   Cancelar.Enabled := Acoes.Cancelar;
   Conferir;
+  if ModoDemo then
+  begin
+    Gerar.Enabled := False;
+    Enviar.Enabled := False;
+    Cancelar.Enabled := False;
+    Consultar.Enabled := False;
+    Status.Enabled := False;
+    Danfe.Enabled := False;
+    Exportar.Enabled := False;
+    Cert.Caption := 'DEMO • Somente prévia e testes locais';
+  end;
 end;
 
 procedure TfrmFiscal.Navegar(DataSet: TDataSet);
@@ -306,6 +341,8 @@ begin
       N.NotasFiscais.Items[0].NFe.InfAdic.infCpl := 'PREVIA LOCAL SEM ASSINATURA E SEM VALOR FISCAL';
       XML := N.NotasFiscais.Items[0].GerarXML;
       if Trim(XML)='' then raise Exception.Create('Não foi possível gerar a prévia.');
+      if ModoDemo then
+        XML := XMLDaSessao(XML, FPedido, FEmitente, FPDFDemo);
       Screen.Cursor := crDefault;
       FiscalConfig := LerFiscal;
       Schemas := FiscalConfig.Schemas;
@@ -321,6 +358,8 @@ begin
     end;
     Exit;
   end;
+  if ModoDemo then
+    raise Exception.Create('DEMO permite somente a prévia e o histórico local.');
   if FDemo and ((Sender=Gerar) or (Sender=Enviar)) then
     raise Exception.Create('Dados de demonstração permitidos apenas na prévia.');
   Pasta := IncludeTrailingPathDelimiter(GetEnvironmentVariable('LOCALAPPDATA'))+
