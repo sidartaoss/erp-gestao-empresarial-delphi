@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERP Delphi • Portfólio de Sidarta Silva</title>
+<meta name="description" content="Conheça o ERP de Sidarta Silva em Delphi 13, Firebird e ACBr. Explore pedidos, estornos e NF-e e experimente o assistente de suporte.">
+<meta property="og:title" content="ERP Delphi | Sidarta Silva">
+<meta property="og:image" content="https://sidartaoss.github.io/erp-gestao-empresarial-delphi/assets/demo-pedido.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 32 32"><path fill="#2264f5" stroke="none" d="M1 9 16 1 31 9 16 17ZM1 16 5 13.8 16 20 27 13.8 31 16 16 24ZM1 23 5 20.8 16 27 27 20.8 31 23 16 31Z"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 23Q9 14 1 13Q9 12 10 3ZM19 1V8M15.5 4.5H22.5"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+</defs></svg>
+<header><div class="wrap bar"><a class="brand" href="#inicio"><svg><use href="#logo"/></svg>ERP Delphi</a>
+<nav id="nav"><a href="#demo">Demonstração</a><a href="#ia">Assistente IA</a><a href="#qualidade">Qualidade</a><a href="#arquitetura">Arquitetura</a><a href="#sobre">Sobre</a></nav>
+<a class="btn repo" href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi"><svg><use href="#code"/></svg>Código-fonte</a>
+<button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu">☰</button></div></header>
+<main id="inicio">
+<section class="hero"><div class="wrap duo"><div>
+<div class="version"><i></i> PROJETO DEMONSTRATIVO <b>v2.10.1</b></div>
+<h1>ERP de gestão<br>empresarial</h1>
+<p>Do pedido de venda ao estorno financeiro, acompanhe a operação em um ERP desktop com suporte por IA.</p>
+<div class="actions"><a class="btn blue" href="#demo"><svg><use href="#grid"/></svg>Explorar módulos</a><a class="btn" href="https://assistente-ia-suporte-erp.streamlit.app/"><svg><use href="#spark"/></svg>Testar assistente IA ↗</a></div>
+<div class="tech">Delphi 13 <span>•</span> Firebird <span>•</span> ACBr <span>•</span> Python</div>
+</div><img src="assets/erp.svg" alt=""></div></section>
+<section id="demo" class="wrap block">
+<small>DEMONSTRAÇÃO</small><h2>O ERP em ação</h2>
+<div id="tabs" aria-label="Módulos" role="group"></div>
+<div class="gallery"><button id="zoom" aria-label="Ampliar captura"><img id="shot" src="assets/demo-pedido.png" alt="Pedido 4 confirmado"><span>⤢ Ampliar</span></button>
+<div class="details" aria-live="polite"><small id="count"></small><h3 id="title"></h3><p id="caption"></p><a id="more"></a>
+<div class="controls"><button aria-label="Anterior" id="prev">←</button><button aria-label="Próximo" id="next">→</button></div></div></div>
+</section>
+<section id="ia"><div class="wrap block duo"><div><small>POC 1 · v1.1.1</small><h2>Assistente de suporte</h2>
+<p>O assistente combina busca textual e semântica no manual do ERP. Abra o guia da Demo v2.10.1 e pergunte <strong>“Como consultar CEP na Demo?”</strong> Confira a fonte para entender por que o preenchimento é manual.</p>
+<p>O guia funciona com a Groq desligada. Use dados fictícios.</p>
+<div class="actions"><a class="btn blue" href="https://assistente-ia-suporte-erp.streamlit.app/">Abrir no Streamlit ↗</a><a href="https://github.com/sidartaoss/assistente-ia-suporte-erp/releases/tag/v1.1.1">Ver release ↗</a></div></div>
+<button id="assist" aria-label="Ampliar tela do assistente"><img loading="lazy" src="assets/historico.png" alt="Consulta ao histórico financeiro no assistente online"></button></div></section>
+<section class="wrap block" id="qualidade"><small>QUALIDADE</small><h2>Testes e homologação</h2>
+<div class="metrics">
+<article><strong>374</strong><b>Testes do ERP</b><p><a href="assets/demo-unitarios.png">284 Win32</a> e <a href="assets/demo-integracao.png">90 de integração Win64</a> aprovados antes do ajuste final da prévia XML.</p></article>
+<article><strong>57</strong><b>Testes do assistente</b><p>Suíte automatizada aprovada na <a href="https://github.com/sidartaoss/assistente-ia-suporte-erp/releases/tag/v1.1.1">v1.1.1</a>, incluindo as fontes do guia.</p></article>
+<article><strong>40/40</strong><b>Casos RAG</b><p><a href="https://github.com/sidartaoss/assistente-ia-suporte-erp/blob/v1.1.0/AVALIACAO_GROQ.md">Avaliação interna da v1.1.0</a> com ajustes e quatro retestes.</p></article>
+<article><strong>6/6</strong><b>Consultas online</b><p>Respostas e fontes do guia <a href="https://github.com/sidartaoss/assistente-ia-suporte-erp#homologação-em-produção">conferidas no Streamlit</a> com a Groq desativada.</p></article></div></section>
+<section id="arquitetura"><div class="wrap block"><small>DOCUMENTAÇÃO</small><h2>Arquitetura do ERP</h2>
+<div class="metrics flow"><article><b>01 · Interface VCL</b>Formulários Delphi para cada módulo.</article><article><b>02 · Serviços</b>Validação de regras, cálculos e mudanças de situação.</article><article><b>03 · Repositórios</b>SQL parametrizado e transações via FireDAC.</article><article><b>04 · Firebird</b>Base local isolada na Demo Win32.</article></div>
+<p>O ACBr monta a prévia da NF-e. A Demo bloqueia o envio à SEFAZ. O menu Ajuda abre o assistente no navegador, sem acesso à base do ERP.</p>
+<div class="actions"><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/main/docs/arquitetura.md">Arquitetura v2.10.0 ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/main/docs/distribuicao-demo.md">Guia técnico da Demo ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.10.1">Release v2.10.1 · código-fonte ↗</a></div></div></section>
+<section class="wrap block" id="sobre"><small>DESENVOLVEDOR</small><h2>Sidarta Silva</h2>
+<p>Desenvolvi este ERP para demonstrar como uma venda se transforma em contas a receber e como preservar o histórico quando uma baixa precisa ser desfeita. Usei Delphi, SQL e Firebird no desktop, Git e SVN no versionamento e Python no assistente de suporte.</p>
+<a href="https://github.com/sidartaoss">Perfil e projetos no GitHub ↗</a></section></main>
+<dialog><form method="dialog"><button>Fechar ×</button></form><img alt=""></dialog>
+</html>
