@@ -27,7 +27,7 @@ var
 
 implementation
 
-uses uConfiguracao;
+uses Winapi.Windows, System.Variants, uConfiguracao;
 
 {%CLASSGROUP 'Vcl.Controls.TControl'}
 
@@ -36,13 +36,45 @@ uses uConfiguracao;
 procedure TDataModule2.ConectarFirebird;
 var
   Banco: TConfigFirebird;
+  Motor: string;
 begin
   Banco := LerFirebird;
+  if ModoDemo then
+  begin
+    Motor := ExtractFilePath(ParamStr(0)) + 'Firebird';
+    if (GetDriveType(PChar(ExtractFileDrive(Banco.Database) + '\')) <> DRIVE_FIXED) or
+       ((GetFileAttributes(PChar(Banco.Database)) and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) or
+       ((GetFileAttributes(PChar(ExtractFileDir(Banco.Database))) and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) then
+      raise Exception.Create('Use a base DEMO em disco local, sem atalhos ou links.');
+    if not FileExists(Motor + '\fbclient.dll') or
+       not FileExists(Motor + '\plugins\engine12.dll') or
+       not FileExists(Motor + '\firebird.conf') then
+      raise Exception.Create('Firebird Embedded DEMO incompleto.');
+    Win32Check(Winapi.Windows.SetEnvironmentVariable('FIREBIRD', PChar(Motor)));
+    Win32Check(Winapi.Windows.SetEnvironmentVariable('FIREBIRD_LOCK', PChar(Motor)));
+    Win32Check(Winapi.Windows.SetEnvironmentVariable('PATH', PChar(Motor + ';' +
+      System.SysUtils.GetEnvironmentVariable('PATH'))));
+    FDPhysFBDriverLink1.Embedded := True;
+    FDPhysFBDriverLink1.VendorLib := Motor + '\fbclient.dll';
+    FDConnection1.Params.Clear;
+    FDConnection1.Params.Values['DriverID'] := 'FB';
+    FDConnection1.Params.Values['CharacterSet'] := 'UTF8';
+  end;
   FDConnection1.LoginPrompt := False;
   FDConnection1.Params.Database := Banco.Database;
   FDConnection1.Params.UserName := Banco.Usuario;
   FDConnection1.Params.Password := Banco.Senha;
   FDConnection1.Open;
+  if ModoDemo then
+    try
+      if VarToStr(FDConnection1.ExecSQLScalar(
+        'SELECT MARCA FROM ERP_AMBIENTE_DEMO WHERE ' +
+        'RDB$GET_CONTEXT(''SYSTEM'', ''NETWORK_PROTOCOL'') IS NULL')) <> 'ERP-DEMO-2.10.1' then
+        raise Exception.Create('Base ou protocolo DEMO invalido.');
+    except
+      FDConnection1.Close;
+      raise;
+    end;
 end;
 
 end.

@@ -53,7 +53,7 @@ type
 
 implementation
 
-uses uCadastroService, ACBrCEP, uDocumentos, System.UITypes;
+uses uConfiguracao, uCadastroService, ACBrCEP, uDocumentos, System.UITypes;
 
 {$R *.dfm}
 
@@ -103,6 +103,11 @@ begin
   edUF.Text := E.UF;
   edIBGE.Text := E.IBGE;
   edCEP.OnChange := CEPMudou;
+  if ModoDemo then
+  begin
+    btnConsultar.Enabled := False;
+    lblAviso.Caption := 'DEMO • Preencha o endereço manualmente.';
+  end;
 end;
 
 function TfrmEndereco.Codigo: string;
@@ -129,6 +134,7 @@ procedure TfrmEndereco.CEPMudou(Sender: TObject);
 begin
   Desligar;
   espera.Enabled := False;
+  if ModoDemo then Exit;
   btnConsultar.Enabled := True;
   lblAviso.Caption := 'Confira os dados ao alterar o CEP.';
   edRua.Modified := False;
@@ -142,6 +148,7 @@ end;
 procedure TfrmEndereco.Consultar(Sender: TObject);
 begin
   espera.Enabled := False;
+  if ModoDemo then Exit;
   if (Length(Codigo) <> 8) or not SoDigitos(Codigo) then
   begin
     lblAviso.Caption := 'Informe um CEP com oito dígitos.';

@@ -300,7 +300,7 @@ object frmMenuPrincipal: TfrmMenuPrincipal
     Top = 454
     Width = 160
     Height = 24
-    Caption = 'v2.10.0'
+    Caption = 'v2.10.1'
     ParentFont = False
     Font.Name = 'Segoe UI'
     Font.Height = -14
@@ -449,6 +449,13 @@ object frmMenuPrincipal: TfrmMenuPrincipal
             ShortCut = 16436
             OnClick = AbrirCentral
           end
+      end
+      object miAjuda: TMenuItem
+        Caption = '&Ajuda'
+        object miAssistente: TMenuItem
+          Caption = 'Assistente de suporte com &IA (online)'
+          OnClick = AbrirAssistente
+        end
       end
       object miSistema: TMenuItem
         Caption = '&Sistema'

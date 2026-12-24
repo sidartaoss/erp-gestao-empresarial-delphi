@@ -96,7 +96,7 @@ implementation
 
 {$R *.dfm}
 
-uses uCadastroTitulo, uBaixaFinanceira, uJanelasFinanceiras, uFinanceiroRepository, uDMConexao, uDocumentos;
+uses uConfiguracao, uCadastroTitulo, uBaixaFinanceira, uJanelasFinanceiras, uFinanceiroRepository, uDMConexao, uDocumentos;
 
 type
   TGradeConsulta = class(TDBGrid);
@@ -531,7 +531,7 @@ begin
   valorTotal.Hint := valorTotal.Caption;
   valorPago.Hint := valorPago.Caption;
   btnBaixar.Enabled := Resumo.PodeBaixar;
-  btnValidarBoleto.Enabled := Resumo.PodePrepararBoleto;
+  btnValidarBoleto.Enabled := not ModoDemo and Resumo.PodePrepararBoleto;
 end;
 
 procedure TfrmGestaoTitulos.btnBaixarClick(Sender: TObject);
@@ -566,7 +566,7 @@ procedure TfrmGestaoTitulos.btnValidarBoletoClick(Sender: TObject);
 var
   Titulo: TACBrTitulo;
 begin
-  if not btnValidarBoleto.Enabled then
+  if ModoDemo or not btnValidarBoleto.Enabled then
     Exit;
 
   ACBrValidador1.Documento := NormalizarDocumento(qryLancamentos.FieldByName('CPF_CNPJ').AsString);
