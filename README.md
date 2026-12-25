@@ -3,6 +3,10 @@
 [![GitHub Pages — Demonstração do ERP](https://img.shields.io/badge/GitHub%20Pages-Demonstra%C3%A7%C3%A3o-215FF3?logo=github&logoColor=white)](https://sidartaoss.github.io/erp-gestao-empresarial-delphi/)
 [![DUnitX – 374 testes aprovados](https://img.shields.io/badge/DUnitX%20antes%20do%20ajuste%20fiscal-374%20testes%20aprovados-16803c)](#testes-automatizados-com-dunitx)
 
+**[▶ Assistir à demonstração de 3 minutos](https://sidartaoss.github.io/erp-gestao-empresarial-delphi/#video)** · ERP Delphi v2.10.1 e assistente de IA v1.1.1, com legendas em português.
+
+Acompanhe o pedido de venda (00:37), a baixa parcial (00:59), o estorno (01:22), a prévia local da NF-e (01:43), as rejeições simuladas (02:05) e a consulta ao assistente (02:21).
+
 **[Explorar o ERP no GitHub Pages](https://sidartaoss.github.io/erp-gestao-empresarial-delphi/)** · Veja as telas de pedidos, estornos e NF-e, confira os testes e acesse o assistente de IA pelo navegador.
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.

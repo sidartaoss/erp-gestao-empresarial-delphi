@@ -77,3 +77,4 @@ nav{display:none}nav.open{display:flex;position:absolute;top:76px;left:0;right:0
 article strong{font-size:34px}
 }
 @media(max-width:400px){.metrics{grid-template-columns:1fr}.version{letter-spacing:1px}h1{font-size:42px}.brand svg{width:24px}}
+#video{padding-bottom:0}#video video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#091d36;border-radius:12px;margin-top:24px}#video .actions{justify-content:space-between;margin-top:14px}
