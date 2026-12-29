@@ -68,7 +68,7 @@ begin
   DataModule2.ConectarFirebird;
   Application.Title := 'ERP Empresarial';
   Application.CreateForm(TfrmMenuPrincipal, frmMenuPrincipal);
-  Worker := IniciarNotificacoes(DataModule2.FDConnection);
+  Worker := IniciarNotificacoes(DataModule2.FDConnection1);
   try
     Application.Run;
   finally

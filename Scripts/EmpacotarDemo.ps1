@@ -4,14 +4,14 @@ param([string]$ArquivoFirebird, [string]$ACBr='C:\ACBr')
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 $exe=Get-Item "$repo\Source\Win32\Demo\ERPFinanceiro.exe"
-if ($exe.VersionInfo.FileVersion -ne '2.10.1.0') { throw 'Compile Demo Win32 2.10.1.' }
+if ($exe.VersionInfo.FileVersion -ne '2.11.0.0') { throw 'Compile Demo Win32 2.11.0.' }
 $bytes=[IO.File]::ReadAllBytes($exe.FullName)
 if ([BitConverter]::ToUInt16($bytes,([BitConverter]::ToInt32($bytes,60)+4)) -ne 332 -or
     ![Text.Encoding]::Unicode.GetString($bytes).Contains('ERP-DEMO-2.10.1')) { throw 'Esperado executável Win32 Demo.' }
 $demo=& "$PSScriptRoot\PrepararDemo.ps1" -ParaPacote -ArquivoFirebird $ArquivoFirebird -ACBr $ACBr
 $destino=Join-Path $repo ('Bin\Pacotes\'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $destino | Out-Null
-$zip="$destino\ERP-Delphi-v2.10.1-Demo-Win32-TESTE.zip"
+$zip="$destino\ERP-Delphi-v2.11.0-Demo-Win32-TESTE.zip"
 Copy-Item -LiteralPath $exe.FullName -Destination $demo
 foreach ($nome in 'AVISOS-TERCEIROS.md','LEIA-ME-DEMO.md','maquina-limpa.md') {
     Copy-Item -LiteralPath "$repo\docs\$nome" -Destination $demo

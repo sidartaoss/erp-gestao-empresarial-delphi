@@ -5,7 +5,7 @@ interface
 const
   ModoDemo = {$IFDEF ERP_DEMO}True{$ELSE}False{$ENDIF};
   URLAssistente = 'https://assistente-ia-suporte-erp.streamlit.app/';
-  VersaoERP = '2.10.1';
+  VersaoERP = '2.11.0';
 {$IF Defined(ERP_DEMO) and not Defined(CPUX86)}
   {$MESSAGE FATAL 'Demo requer Windows 32 bits'}
 {$IFEND}
