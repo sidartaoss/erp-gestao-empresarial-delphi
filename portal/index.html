@@ -6,7 +6,7 @@
 <meta name="description" content="Conheça o ERP de Sidarta Silva em Delphi 13, Firebird e ACBr. Explore pedidos, estornos e NF-e e experimente o assistente de suporte.">
 <meta property="og:title" content="ERP Delphi | Sidarta Silva">
 <meta property="og:image" content="https://sidartaoss.github.io/erp-gestao-empresarial-delphi/assets/demo-pedido.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2110">
 <script defer src="app.js"></script>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="logo" viewBox="0 0 32 32"><path fill="#2264f5" stroke="none" d="M1 9 16 1 31 9 16 17ZM1 16 5 13.8 16 20 27 13.8 31 16 16 24ZM1 23 5 20.8 16 27 27 20.8 31 23 16 31Z"/></symbol>
@@ -20,14 +20,14 @@
 <button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu">☰</button></div></header>
 <main id="inicio">
 <section class="hero"><div class="wrap duo"><div>
-<div class="version"><i></i> PROJETO DEMONSTRATIVO <b>v2.10.1</b></div>
+<div class="version"><i></i> PROJETO DEMONSTRATIVO <b>v2.11.0</b></div>
 <h1>ERP de gestão<br>empresarial</h1>
 <p>Do pedido de venda ao estorno financeiro, acompanhe a operação em um ERP desktop com suporte por IA.</p>
 <div class="actions"><a class="btn blue" href="#video"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg>Assistir · 3 min</a><a class="btn" href="https://assistente-ia-suporte-erp.streamlit.app/"><svg><use href="#spark"/></svg>Testar assistente IA ↗</a></div>
-<div class="tech">Delphi 13 <span>•</span> Firebird <span>•</span> ACBr <span>•</span> Python</div>
+<div class="tech">Delphi 13 <span>•</span> Firebird <span>•</span> ACBr <span>•</span> Python</div><a href="#poc2">Novidade · Alertas fiscais com n8n e Gmail ↓</a>
 </div><img src="assets/erp.svg" alt=""></div></section>
 <section id="video" class="wrap block" aria-labelledby="video-title">
-<small>VÍDEO · 3 MINUTOS</small>
+<small>VÍDEO · 3 MINUTOS · ERP v2.10.1</small>
 <h2 id="video-title">Da venda ao suporte com IA</h2>
 <p>Acompanhe um pedido de R$ 1.050,00 em três parcelas, uma baixa parcial e seu estorno. Veja também a simulação de rejeições da NF-e e as respostas do assistente com fontes do manual.</p>
 <video controls playsinline preload="none" width="1920" height="1080" poster="assets/erp-2.10.1.jpg" aria-labelledby="video-title">
@@ -43,6 +43,26 @@
 <div class="details" aria-live="polite"><small id="count"></small><h3 id="title"></h3><p id="caption"></p><a id="more"></a>
 <div class="controls"><button aria-label="Anterior" id="prev">←</button><button aria-label="Próximo" id="next">→</button></div></div></div>
 </section>
+<section id="poc2" aria-labelledby="alertas"><div class="wrap">
+<small>ERP DELPHI v2.11.0 &nbsp; / &nbsp; POC 2 v1.0.0</small>
+<h2 id="alertas">Como o alerta fiscal chega ao Gmail</h2>
+<p>Na Demo, a integração é opcional. A ocorrência fiscal e o evento de envio são gravados na mesma transação (Transactional Outbox). O teste usou dados fictícios e enviou e-mails reais, sem transmitir notas à SEFAZ.</p>
+<ol aria-label="Arquitetura da integração">
+<li><b>Firebird</b>Grava a simulação e o evento juntos.</li>
+<li><b>Worker Delphi</b>Lê a fila e envia JSON por HTTP em segundo plano.</li>
+<li><b>n8n</b>Autentica a chamada e identifica eventos repetidos.</li>
+<li><b>Gmail API</b>Usa OAuth 2.0 e envia a orientação com um link para o assistente.</li>
+</ol>
+<h3>Homologação · 29/12/2026</h3>
+<p><strong>3 alertas recebidos · 3 reenvios sequenciais · 0 e-mails duplicados</strong><br>O identificador de cada evento coincidiu no Firebird, no n8n e no Gmail.</p>
+<table><thead><tr><th>Rejeição simulada</th><th>Tentativas</th><th>Tempo</th></tr></thead>
+<tbody><tr><td>203 · Emitente não habilitado</td><td>1</td><td>1,166 s</td></tr>
+<tr><td>204 · Duplicidade de NF-e</td><td>2</td><td>40,551 s</td></tr>
+<tr><td>539 · Duplicidade com chave diferente</td><td>1</td><td>1,220 s</td></tr></tbody></table>
+<p class="nota">Tempo entre criação e confirmação no Firebird. No caso 204, o webhook recusou uma chave inválida (HTTP 403). A fila preservou o evento e agendou nova tentativa para 30 segundos depois. O tempo inclui a espera e o reinício do ERP com a chave correta.</p>
+<p class="nota">Os casos 203 e 204 foram inseridos via SQL. O 539 partiu da interface. O teste do worker Win32 precedeu a atualização dos metadados da versão. O controle de duplicidade foi avaliado com um emissor por vez.</p>
+<div class="refs"><a href="https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.0.0/HOMOLOGACAO-GMAIL.md">Relatório de homologação ↗</a><a href="https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/releases/tag/v1.0.0">PoC 2 v1.0.0 ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.11.0">ERP v2.11.0 · Código-fonte ↗</a></div>
+</div></section>
 <section id="ia"><div class="wrap block duo"><div><small>POC 1 · v1.1.1</small><h2>Assistente de suporte</h2>
 <p>O assistente combina busca textual e semântica no manual do ERP. Abra o guia da Demo v2.10.1 e pergunte <strong>“Como consultar CEP na Demo?”</strong> Confira a fonte para entender por que o preenchimento é manual.</p>
 <p>O guia funciona com a Groq desligada. Use dados fictícios.</p>
@@ -57,7 +77,7 @@
 <section id="arquitetura"><div class="wrap block"><small>DOCUMENTAÇÃO</small><h2>Arquitetura do ERP</h2>
 <div class="metrics flow"><article><b>01 · Interface VCL</b>Formulários Delphi para cada módulo.</article><article><b>02 · Serviços</b>Validação de regras, cálculos e mudanças de situação.</article><article><b>03 · Repositórios</b>SQL parametrizado e transações via FireDAC.</article><article><b>04 · Firebird</b>Base local isolada na Demo Win32.</article></div>
 <p>O ACBr monta a prévia da NF-e. A Demo bloqueia o envio à SEFAZ. O menu Ajuda abre o assistente no navegador, sem acesso à base do ERP.</p>
-<div class="actions"><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/main/docs/arquitetura.md">Arquitetura v2.10.0 ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/main/docs/distribuicao-demo.md">Guia técnico da Demo ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.10.1">Release v2.10.1 · código-fonte ↗</a></div></div></section>
+<div class="actions"><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/main/docs/arquitetura.md">Arquitetura base · v2.10.0 ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/main/docs/distribuicao-demo.md">Guia técnico da Demo ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.11.0">Release v2.11.0 · código-fonte ↗</a></div></div></section>
 <section class="wrap block" id="sobre"><small>DESENVOLVEDOR</small><h2>Sidarta Silva</h2>
 <p>Desenvolvi este ERP para demonstrar como uma venda se transforma em contas a receber e como preservar o histórico quando uma baixa precisa ser desfeita. Usei Delphi, SQL e Firebird no desktop, Git e SVN no versionamento e Python no assistente de suporte.</p>
 <a href="https://github.com/sidartaoss">Perfil e projetos no GitHub ↗</a></section></main>
