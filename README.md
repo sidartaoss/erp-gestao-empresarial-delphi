@@ -11,7 +11,25 @@ Acompanhe o pedido de venda (00:37), a baixa parcial (00:59), o estorno (01:22),
 
 Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo financeiro permite consultar e baixar títulos. O menu de cadastros reúne empresas, clientes, fornecedores, produtos, unidades, grupos e regras tributárias. O módulo Comercial permite registrar pedidos de venda. A Central Fiscal reúne consulta de NF-e, cancelamento, DANFE e rejeições em homologação.
 
-**v2.10.1** · [Demo Win32 com Firebird Embedded e auditoria](docs/distribuicao-demo.md) · [Assistente de IA · PoC 1 v1.1.1](https://assistente-ia-suporte-erp.streamlit.app/) · [Arquitetura e organização do projeto](docs/arquitetura.md).
+**v2.11.0 · Código-fonte** · [Demo Win32 com Firebird Embedded e auditoria](docs/distribuicao-demo.md) · [Assistente de IA · PoC 1 v1.1.1](https://assistente-ia-suporte-erp.streamlit.app/) · [Arquitetura e organização do projeto](docs/arquitetura.md).
+
+## v2.11.0 · Alertas de NF-e por e-mail
+
+O ERP registra a rejeição simulada e o evento de integração na mesma transação do Firebird (Transactional Outbox). Após o commit, uma thread com conexão FireDAC própria envia o JSON ao webhook autenticado do n8n. O workflow usa a Gmail API com OAuth 2.0 para enviar a orientação e um link para o assistente. A integração é opcional e exclusiva da Demo. Não há transmissão à SEFAZ.
+
+[Preparar o ERP](docs/poc2.md) · [PoC 2 v1.0.0](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/releases/tag/v1.0.0) · [Configurar o Gmail](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.0.0/GMAIL.md) · [Relatório de homologação](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.0.0/HOMOLOGACAO-GMAIL.md)
+
+### Homologação integrada de 29/12/2026
+
+| Rejeição simulada · pedido 2 | Origem | Tentativas | Criação até confirmação no Firebird |
+|---|---|---:|---:|
+| 203 · Emitente não habilitado | SQL | 1 | 1,166 s |
+| 204 · Duplicidade de NF-e | SQL | 2 | 40,551 s |
+| 539 · Duplicidade com chave diferente | Interface | 1 | 1,220 s |
+
+**Três mensagens recebidas, uma por evento.** Os identificadores coincidiram no Firebird, no n8n e no Gmail. O webhook reconheceu os três reenvios sequenciais como duplicados. No caso 204, o worker recebeu HTTP 403 com uma chave de teste. A fila preservou o evento e agendou nova tentativa após 30 segundos. O tempo inclui a espera e o reinício com a chave correta.
+
+A homologação utilizou o worker Delphi Win32 antes da atualização dos metadados de versão. Não abrange concorrência, indisponibilidade do Gmail ou perda de confirmação após o envio. A v2.11.0 distribui código-fonte. O vídeo e o guia da demo anterior continuam disponíveis abaixo.
 
 ## Demonstração portátil v2.10.1
 

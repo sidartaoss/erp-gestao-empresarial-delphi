@@ -1,9 +1,13 @@
 ﻿# Cria ambiente local isolado. Não usar esta pasta como pacote público.
 [CmdletBinding()]
-param([switch]$SomenteTeste, [switch]$ParaPacote, [string]$ArquivoFirebird, [string]$ACBr='C:\ACBr')
+param([switch]$PoC2, [switch]$SomenteTeste, [switch]$ParaPacote, [string]$ArquivoFirebird, [string]$ACBr='C:\ACBr')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $destino = Join-Path $repo 'Source\Win32\Demo'
+if ($PoC2) {
+    if ($ParaPacote) { throw 'PoC local apenas.' }
+    $destino = Join-Path $repo 'Bin\PoC2'
+}
 if (!$SomenteTeste -and !$ParaPacote -and (Test-Path -LiteralPath "$destino\Data")) { throw 'Preserve a pasta Demo existente antes de criar outra.' }
 $stage = Join-Path $repo ('Bin\Preparacao-' + [guid]::NewGuid().ToString('N'))
 $demo = Join-Path $stage 'Demo'
@@ -30,7 +34,8 @@ foreach ($file in 'fbclient.dll','firebird.msg','ib_util.dll','icuuc52.dll','icu
 $base = "$demo\Data\ERP_DEMO.FDB"
 $script = "$stage\criar.sql"
 $sql = @("CREATE DATABASE '$($base.Replace("'","''"))' USER 'SYSDBA' DEFAULT CHARACTER SET UTF8;")
-foreach ($n in 1..17) {
+$ultimo = if ($PoC2) {18} else {17}
+foreach ($n in 1..$ultimo) {
     $tipo = if ($n -in 4,6,9,11) {'Seeds'} else {'Migrations'}
     $files = @(Get-ChildItem -LiteralPath "$repo\Data\$tipo" -Filter ('{0:00}_*.sql' -f $n) -File)
     if ($files.Count -ne 1) { throw "Script $n ausente ou ambíguo." }
