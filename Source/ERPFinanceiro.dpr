@@ -1,6 +1,8 @@
 program ERPFinanceiro;
 
 uses
+  System.Classes,
+  uNotificacaoFiscal in 'Services\uNotificacaoFiscal.pas',
   uConfiguracao in 'Core\uConfiguracao.pas',
   Vcl.Forms,
   uRegrasComerciais in 'Models\uRegrasComerciais.pas',
@@ -56,6 +58,8 @@ uses
   uDMConexao in 'Core\uDMConexao.pas' {DataModule2: TDataModule};
 
 {$R *.res}
+var
+  Worker: TThread;
 
 begin
   Application.Initialize;
@@ -64,5 +68,10 @@ begin
   DataModule2.ConectarFirebird;
   Application.Title := 'ERP Empresarial';
   Application.CreateForm(TfrmMenuPrincipal, frmMenuPrincipal);
-  Application.Run;
+  Worker := IniciarNotificacoes(DataModule2.FDConnection);
+  try
+    Application.Run;
+  finally
+    Worker.Free;
+  end;
 end.

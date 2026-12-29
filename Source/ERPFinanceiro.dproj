@@ -145,6 +145,7 @@
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
         <DCCReference Include="Core\uConfiguracao.pas"/>
+        <DCCReference Include="Services\uNotificacaoFiscal.pas"/>
         <DCCReference Include="Models\uRegrasComerciais.pas"/>
         <DCCReference Include="Models\uItemVenda.pas"/>
         <DCCReference Include="Utils\uDocumentos.pas"/>
