@@ -24,7 +24,7 @@
 <h1>ERP de gestão<br>empresarial</h1>
 <p>Do pedido de venda ao estorno financeiro, acompanhe a operação em um ERP desktop com suporte por IA.</p>
 <div class="actions"><a class="btn blue" href="#video"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg>Assistir · 3 min</a><a class="btn" href="https://assistente-ia-suporte-erp.streamlit.app/"><svg><use href="#spark"/></svg>Testar assistente IA ↗</a></div>
-<div class="tech">Delphi 13 <span>•</span> Firebird <span>•</span> ACBr <span>•</span> Python</div><a href="#poc2">Novidade · Alertas fiscais com n8n e Gmail ↓</a>
+<div class="tech">Delphi 13 <span>•</span> Firebird <span>•</span> ACBr <span>•</span> Python</div><a href="#poc2">Novidade · Alertas fiscais com n8n, Gmail e Telegram ↓</a>
 </div><img src="assets/erp.svg" alt=""></div></section>
 <section id="video" class="wrap block" aria-labelledby="video-title">
 <small>VÍDEO · 3 MINUTOS · ERP v2.10.1</small>
@@ -44,24 +44,24 @@
 <div class="controls"><button aria-label="Anterior" id="prev">←</button><button aria-label="Próximo" id="next">→</button></div></div></div>
 </section>
 <section id="poc2" aria-labelledby="alertas"><div class="wrap">
-<small>ERP DELPHI v2.11.0 &nbsp; / &nbsp; POC 2 v1.0.0</small>
-<h2 id="alertas">Como o alerta fiscal chega ao Gmail</h2>
-<p>Na Demo, a integração é opcional. A ocorrência fiscal e o evento de envio são gravados na mesma transação (Transactional Outbox). O teste usou dados fictícios e enviou e-mails reais, sem transmitir notas à SEFAZ.</p>
+<small>ERP DELPHI v2.11.0 &nbsp; / &nbsp; POC 2 v1.1.0</small>
+<h2 id="alertas">Como o ERP envia alertas pelo Gmail e Telegram</h2>
+<p>Na Demo, a integração é opcional. A ocorrência fiscal e o evento de envio são gravados na mesma transação (Transactional Outbox). O teste usou dados fictícios e enviou mensagens reais pelos dois canais, sem transmitir notas à SEFAZ.</p>
 <ol aria-label="Arquitetura da integração">
 <li><b>Firebird</b>Grava a simulação e o evento juntos.</li>
 <li><b>Worker Delphi</b>Lê a fila e envia JSON por HTTP em segundo plano.</li>
-<li><b>n8n</b>Autentica a chamada e identifica eventos repetidos.</li>
-<li><b>Gmail API</b>Usa OAuth 2.0 e envia a orientação com um link para o assistente.</li>
+<li><b>n8n</b>Autentica a chamada e verifica o ID por canal.</li>
+<li><b>Gmail e Telegram</b>Após o Gmail confirmar, o n8n envia o alerta pelo bot.</li>
 </ol>
 <h3>Homologação · 29/12/2026</h3>
-<p><strong>3 alertas recebidos · 3 reenvios sequenciais · 0 e-mails duplicados</strong><br>O identificador de cada evento coincidiu no Firebird, no n8n e no Gmail.</p>
+<p><strong>3 eventos · 3 e-mails · 3 mensagens no Telegram</strong><br>O identificador de cada evento coincidiu no Firebird, no n8n, no Gmail e no Telegram.</p>
 <table><thead><tr><th>Rejeição simulada</th><th>Tentativas</th><th>Tempo</th></tr></thead>
-<tbody><tr><td>203 · Emitente não habilitado</td><td>1</td><td>1,166 s</td></tr>
-<tr><td>204 · Duplicidade de NF-e</td><td>2</td><td>40,551 s</td></tr>
-<tr><td>539 · Duplicidade com chave diferente</td><td>1</td><td>1,220 s</td></tr></tbody></table>
-<p class="nota">Tempo entre criação e confirmação no Firebird. No caso 204, o webhook recusou uma chave inválida (HTTP 403). A fila preservou o evento e agendou nova tentativa para 30 segundos depois. O tempo inclui a espera e o reinício do ERP com a chave correta.</p>
-<p class="nota">Os casos 203 e 204 foram inseridos via SQL. O 539 partiu da interface. O teste do worker Win32 precedeu a atualização dos metadados da versão. O controle de duplicidade foi avaliado com um emissor por vez.</p>
-<div class="refs"><a href="https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.0.0/HOMOLOGACAO-GMAIL.md">Relatório de homologação ↗</a><a href="https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/releases/tag/v1.0.0">PoC 2 v1.0.0 ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.11.0">ERP v2.11.0 · Código-fonte ↗</a></div>
+<tbody><tr><td>203 · Emitente não habilitado</td><td>1</td><td>9,571 s</td></tr>
+<tr><td>204 · Duplicidade de NF-e</td><td>3</td><td>278,409 s</td></tr>
+<tr><td>539 · Duplicidade com chave diferente</td><td>1</td><td>3,572 s</td></tr></tbody></table>
+<p class="nota">O tempo vai da criação à confirmação no Firebird. Na rejeição 204, inclui a pausa para desbloquear o bot. Na terceira tentativa, o alerta chegou ao Telegram sem repetir o e-mail. O n8n também reconheceu os reenvios de controle de 203 e 204.</p>
+<p class="nota">Os casos 203 e 204 foram inseridos via SQL. O 539 partiu da interface. O worker executou na Demo Win32 v2.11.0. O controle de duplicidade foi avaliado com um emissor por vez.</p>
+<div class="refs"><a href="https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.1.0/HOMOLOGACAO-MULTICANAL.md">Relatório de homologação ↗</a><a href="https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/releases/tag/v1.1.0">PoC 2 v1.1.0 ↗</a><a href="https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.11.0">ERP v2.11.0 · Código-fonte ↗</a></div>
 </div></section>
 <section id="ia"><div class="wrap block duo"><div><small>POC 1 · v1.1.1</small><h2>Assistente de suporte</h2>
 <p>O assistente combina busca textual e semântica no manual do ERP. Abra o guia da Demo v2.10.1 e pergunte <strong>“Como consultar CEP na Demo?”</strong> Confira a fonte para entender por que o preenchimento é manual.</p>

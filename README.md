@@ -13,23 +13,25 @@ Aplicação desktop em Delphi 13 com VCL, FireDAC, Firebird e ACBr. O módulo fi
 
 **v2.11.0 · Código-fonte** · [Demo Win32 com Firebird Embedded e auditoria](docs/distribuicao-demo.md) · [Assistente de IA · PoC 1 v1.1.1](https://assistente-ia-suporte-erp.streamlit.app/) · [Arquitetura e organização do projeto](docs/arquitetura.md).
 
-## v2.11.0 · Alertas de NF-e por e-mail
+## v2.11.0 · Alertas de NF-e por Gmail e Telegram
 
-O ERP registra a rejeição simulada e o evento de integração na mesma transação do Firebird (Transactional Outbox). Após o commit, uma thread com conexão FireDAC própria envia o JSON ao webhook autenticado do n8n. O workflow usa a Gmail API com OAuth 2.0 para enviar a orientação e um link para o assistente. A integração é opcional e exclusiva da Demo. Não há transmissão à SEFAZ.
+O Firebird grava a rejeição simulada e o evento na mesma transação (Transactional Outbox). Após o commit, o worker Delphi usa uma conexão FireDAC própria e envia JSON ao webhook autenticado. O n8n verifica o histórico de cada canal, envia pelo Gmail e depois pelo Telegram. A integração é opcional na Demo e não transmite notas à SEFAZ.
 
-[Preparar o ERP](docs/poc2.md) · [PoC 2 v1.0.0](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/releases/tag/v1.0.0) · [Configurar o Gmail](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.0.0/GMAIL.md) · [Relatório de homologação](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.0.0/HOMOLOGACAO-GMAIL.md)
+[Preparar o ERP](docs/poc2.md) · [PoC 2 v1.1.0](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/releases/tag/v1.1.0) · [Configurar os canais](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.1.0/TELEGRAM.md) · [Relatório de homologação](https://github.com/sidartaoss/automacao-rejeicoes-fiscais-n8n/blob/v1.1.0/HOMOLOGACAO-MULTICANAL.md)
 
-### Homologação integrada de 29/12/2026
+### Homologação multicanal · 29/12/2026
 
-| Rejeição simulada · pedido 2 | Origem | Tentativas | Criação até confirmação no Firebird |
+**Três eventos do pedido 2 chegaram ao Gmail e ao Telegram.** Na rejeição 204, o Gmail recebeu o alerta enquanto o bot estava bloqueado. Após o desbloqueio, o n8n retomou o envio pelo Telegram e manteve o único e-mail original.
+
+| Rejeição simulada | Origem | Tentativas | Criação até confirmação no Firebird |
 |---|---|---:|---:|
-| 203 · Emitente não habilitado | SQL | 1 | 1,166 s |
-| 204 · Duplicidade de NF-e | SQL | 2 | 40,551 s |
-| 539 · Duplicidade com chave diferente | Interface | 1 | 1,220 s |
+| 203 · Emitente não habilitado | SQL | 1 | 9,571 s |
+| 204 · Duplicidade de NF-e | SQL | 3 | 278,409 s |
+| 539 · Duplicidade com chave diferente | Interface Delphi | 1 | 3,572 s |
 
-**Três mensagens recebidas, uma por evento.** Os identificadores coincidiram no Firebird, no n8n e no Gmail. O webhook reconheceu os três reenvios sequenciais como duplicados. No caso 204, o worker recebeu HTTP 403 com uma chave de teste. A fila preservou o evento e agendou nova tentativa após 30 segundos. O tempo inclui a espera e o reinício com a chave correta.
+Os tempos incluem a inicialização do worker quando aplicável e, no caso 204, a pausa para desbloquear o bot. Os reenvios sequenciais dos eventos 203 e 204 retornaram HTTP 200 com `duplicado=true`. O teste cobre um emissor por vez.
 
-A homologação utilizou o worker Delphi Win32 antes da atualização dos metadados de versão. Não abrange concorrência, indisponibilidade do Gmail ou perda de confirmação após o envio. A v2.11.0 distribui código-fonte. O vídeo e o guia da demo anterior continuam disponíveis abaixo.
+A release v2.11.0 distribui código-fonte. O vídeo e o guia abaixo são da demonstração anterior.
 
 ## Demonstração portátil v2.10.1
 
