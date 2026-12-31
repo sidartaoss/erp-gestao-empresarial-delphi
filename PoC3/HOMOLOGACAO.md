@@ -36,4 +36,13 @@ O executável Win32 existente passou em 12 casos de teste-api.ps1 com Firebird E
 
 O teste-n8n.cjs com --falha passou com Node 24 e n8n 2.50.21. O teste usou uma cópia do fluxo, sem envio ao Telegram. A instância de homologação tinha três referências distintas de credenciais, duas HTTP e uma Telegram. A revisão conferiu os tipos e as referências, sem exportar segredos.
 
-As evidências reais acima antecedem os ajustes do iniciador. Para validar o iniciador revisado, repetir a vinculação privada e consultar 125 e 127. Conferir também a credencial de saída no nó Responder. O iniciador verifica o bot de entrada e não acessa o token de saída armazenado pelo n8n.
+## Rodada final pelo Telegram em 31/12/2026
+
+Com o iniciador do commit 391d232, a sonda 19 terminou em Validar às 14h33 e o terminal confirmou a nova vinculação às 14h34. As execuções 20 e 21 chegaram a Responder e terminaram com sucesso. A captura do bot de consulta confirma as duas respostas na mesma conversa privada.
+
+| Execução n8n | Comando | Resultado no Telegram |
+|---|---|---|
+| 20 às 14h35min10s | /pedido 125 | CONFIRMADO, emissão 21/12/2026, total R$ 1.500,00 |
+| 21 às 14h35min50s | /pedido 127 | Pedido indisponível para consulta. Nenhum dado do outro cliente foi exibido. |
+
+Homologação local concluída com dados fictícios. O ensaio confirmou o canal de saída sem exportar credenciais.
