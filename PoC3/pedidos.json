@@ -1,0 +1,211 @@
+{
+  "name": "PoC 3 | Consulta privada de pedidos",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Telegram privado",
+      "id": "p3-0",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "poc3-pedidos",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "poc3-pedidos"
+    },
+    {
+      "name": "Validar",
+      "id": "p3-1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "\n const m=$json.body?.message;\n if(!m || m.chat?.type!=='private' || m.from?.is_bot!==false ||\n   !Number.isSafeInteger(m.from.id) || m.from.id<=0 || m.chat.id!==m.from.id)return [];\n const match=/^\\/pedido +([1-9]\\d{0,9})$/.exec(String(m.text||'').trim());\n const pedido=match && Number(match[1])<=2147483647 ? Number(match[1]):0;\n return [{json:{usuario:m.from.id,pedido,texto:'Use /pedido 125 para consultar seu pedido.'}}];\n"
+      }
+    },
+    {
+      "name": "Comando",
+      "id": "p3-2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "typeValidation": "strict",
+            "caseSensitive": true
+          },
+          "conditions": [
+            {
+              "id": "valido",
+              "leftValue": "={{ $json.pedido }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Consultar",
+      "id": "p3-3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -80
+      ],
+      "parameters": {
+        "url": "=http://127.0.0.1:18303/api/v1/pedidos/{{$json.pedido}}/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Telegram-User-Id",
+              "value": "={{ String($json.usuario) }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Formatar",
+      "id": "p3-4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -80
+      ],
+      "parameters": {
+        "jsCode": "\n const {usuario,pedido}=$('Validar').first().json;\n const {statusCode,body:p}=$json;\n let texto='Serviço indisponível. Tente novamente mais tarde.';\n if(statusCode===404) texto='Pedido indisponível para consulta.';\n if(statusCode===200 && p?.pedido===pedido &&\n   ['CONFIRMADO','CANCELADO','RASCUNHO'].includes(p.situacao) &&\n   /^\\d{4}-\\d\\d-\\d\\d$/.test(p.emissao) && Number.isFinite(p.total)){\n   const valor=p.total.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});\n   texto=['Pedido '+pedido,'Emissão: '+p.emissao.split('-').reverse().join('/'),\n     'Situação: '+p.situacao,'Total: '+valor].join('\\n');\n }\n return [{json:{usuario,texto}}];\n"
+      }
+    },
+    {
+      "name": "Responder",
+      "id": "p3-5",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.usuario }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram privado": {
+      "main": [
+        [
+          {
+            "node": "Validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar": {
+      "main": [
+        [
+          {
+            "node": "Comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comando": {
+      "main": [
+        [
+          {
+            "node": "Consultar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar": {
+      "main": [
+        [
+          {
+            "node": "Formatar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

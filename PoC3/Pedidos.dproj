@@ -1,0 +1,26 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<PropertyGroup>
+<ProjectGuid>{9FC3B3C1-C179-421B-BA69-22450CD6FF14}</ProjectGuid>
+<ProjectVersion>20.3</ProjectVersion>
+<FrameworkType>None</FrameworkType>
+<Base>True</Base>
+<Platform>Win32</Platform>
+<Config>Debug</Config>
+<TargetedPlatforms>1</TargetedPlatforms>
+<AppType>Console</AppType>
+<MainSource>Pedidos.dpr</MainSource>
+<ProjectName>Pedidos</ProjectName>
+<DCC_ExeOutput>..\.lab</DCC_ExeOutput>
+<DCC_DcuOutput>..\.lab</DCC_DcuOutput>
+<DCC_UnitSearchPath>..\.lab\horse\src;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+<DCC_Namespace>System;System.Win;Winapi;Data;Web;Xml;Vcl;Vcl.Imaging;Datasnap;$(DCC_Namespace)</DCC_Namespace>
+</PropertyGroup>
+<ItemGroup>
+<DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>
+<DCCReference Include="PedidoRepository.pas"/>
+<DCCReference Include="PedidoService.pas"/>
+<BuildConfiguration Include="Base"><Key>Base</Key></BuildConfiguration>
+<BuildConfiguration Include="Debug"><Key>Cfg_1</Key><CfgParent>Base</CfgParent></BuildConfiguration>
+</ItemGroup>
+<Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets"/>
+</Project>

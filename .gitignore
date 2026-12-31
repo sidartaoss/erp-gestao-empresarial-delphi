@@ -21,3 +21,4 @@ __recovery/
 *.key
 # Relatórios de compilação do Delphi
 *.err
+/.lab/
