@@ -10,9 +10,9 @@ As capturas e o log do n8n confirmam as execuções 8 a 12. Nas execuções 8 e 
 
 | Etapa | Verificação executada | Resultado observado | Confirmação no chat |
 |---|---|---|---|
-| 1 | 127 existe para o cliente 2 e 126 não existe | HTTP 404 com corpos idênticos para o cliente 1 | Pendente |
-| 2 | 128 do cliente 1 | HTTP 200 CANCELADO, R$ 320,00 | Pendente |
-| 3 | 129 do cliente 1 | HTTP 200 RASCUNHO, R$ 89,70 | Pendente |
+| 1 | 127 existe para o cliente 2 e 126 não existe | HTTP 404 com corpos idênticos para o cliente 1 | Execução 13 às 13h18. Pedido indisponível para consulta, sem detalhes |
+| 2 | 128 do cliente 1 | HTTP 200 CANCELADO, R$ 320,00 | Execução 14 às 13h19. CANCELADO em pedido de 23/12/2026, R$ 320,00 |
+| 3 | 129 do cliente 1 | HTTP 200 RASCUNHO, R$ 89,70 | Execução 15 às 13h21. RASCUNHO em pedido de 24/12/2026, R$ 89,70 |
 | 4 | Bloqueio exclusivo temporário do arquivo de laboratório | Horse respondeu HTTP 503 | Pendente |
 | 5 | Liberação do arquivo em finally | HTTP 200, pedido 125 idêntico ao anterior | Pendente |
 | 6 | Registro deste roteiro e resultados | Documentação local | Complementar após o teste |
