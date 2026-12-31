@@ -36,3 +36,7 @@ Resposta 200 para o cenário fictício
 ```
 
 400 para parâmetros inválidos, 401 para token ausente ou incorreto, 404 tanto para pedido inexistente quanto para acesso negado, 503 para falha de consulta. A aplicação não mostra detalhes internos ao usuário. A confirmação do fluxo completo exige uma compilação Delphi e uma conversa de homologação com o bot dedicado.
+
+## Homologação local com Telegram
+
+Consulte [cenários e evidências](HOMOLOGACAO.md). O modo local usa getUpdates. A configuração HTTPS acima é uma alternativa futura e não deve ser ativada simultaneamente.

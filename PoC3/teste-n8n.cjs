@@ -7,7 +7,7 @@ const cli=path.resolve(process.argv[2]);
 const dir=path.resolve(__dirname,'../.lab');
 const env={...process.env,N8N_USER_FOLDER:path.join(dir,'n8n'),N8N_DIAGNOSTICS_ENABLED:'false',
  N8N_VERSION_NOTIFICATIONS_ENABLED:'false',N8N_TEMPLATES_ENABLED:'false',
- N8N_RUNNERS_BROKER_PORT:'18309',N8N_PORT:'18308',N8N_LISTEN_ADDRESS:'127.0.0.1'};
+ N8N_RUNNERS_BROKER_PORT:'18319',N8N_PORT:'18318',N8N_LISTEN_ADDRESS:'127.0.0.1'};
 fs.mkdirSync(env.N8N_USER_FOLDER,{recursive:true});
 const id='poc3lab123456789';
 function run(...args){
@@ -29,6 +29,15 @@ async function main(){
  w.nodes[5]={...w.nodes[5],type:'n8n-nodes-base.noOp',typeVersion:1,parameters:{}};
  fs.writeFileSync(path.join(dir,'flow.json'),JSON.stringify(w));
  if(!process.argv.includes('--importado'))await run('import:workflow','--input=flow.json');
+ if(process.argv.includes('--falha')){
+  const result=await run('execute','--id='+id,'--rawOutput');
+  const parsed=JSON.parse(result.slice(result.indexOf('{\n'),result.lastIndexOf('}')+1));
+  const steps=parsed.data.resultData.runData;
+  assert.equal(parsed.status,'success');
+  assert(steps.Consultar[0].data.main[0][0].json.error);
+  assert.equal(steps.Responder[0].data.main[0][0].json.texto,'Serviço indisponível. Tente novamente mais tarde.');
+  console.log('n8n OK: API sem listener, resposta de contingencia');
+ }
  let ok=false;
  const server=http.createServer((req,res)=>{
   ok=req.url==='/api/v1/pedidos/125/status' && req.headers['x-telegram-user-id']==='7000000001';
