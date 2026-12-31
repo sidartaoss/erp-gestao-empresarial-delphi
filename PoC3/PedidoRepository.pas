@@ -4,6 +4,7 @@ uses System.JSON;
 function ConsultarPedido(const Banco: string; Pedido: Integer; Usuario: Int64): TJSONObject;
 implementation
 uses System.SysUtils, Data.DB, FireDAC.Comp.Client, FireDAC.Stan.Param,
+  FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async, FireDAC.Phys.FBDef,
   FireDAC.Stan.Option, FireDAC.DApt, FireDAC.UI.Intf, FireDAC.ConsoleUI.Wait;
 
 function ConsultarPedido(const Banco: string; Pedido: Integer; Usuario: Int64): TJSONObject;
