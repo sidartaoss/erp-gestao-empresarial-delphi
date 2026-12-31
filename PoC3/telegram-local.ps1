@@ -66,6 +66,12 @@ function Test-Poc3Runner($url,$headers,$log){
  return $false
 }
 
+function Clear-PocClipboard {
+ try{
+  $clip=Get-Clipboard -Raw
+  if($clip -ceq $hook -or $clip -ceq "Bearer $key"){Set-Clipboard -Value ''}
+ }catch{Write-Warning 'Confira a area de transferencia.'}
+}
 $api=$null
 if($UsarAtivo){
  $listener=Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort 18308 -ErrorAction Stop
@@ -93,7 +99,7 @@ try{
   if($op -eq '2'){Set-Clipboard "Bearer $key"}
   if($op -eq '0'){return}
   if($op -ne '3'){continue}
-  Set-Clipboard -Value ''
+  Clear-PocClipboard
   $path='poc3-pedidos'
   if(Test-Path $routeFile){$path=(Get-Content $routeFile -Raw).Trim()}
   if($path -notmatch '^[a-zA-Z0-9_-]+$'){Write-Warning 'Path invalido';continue}
@@ -110,8 +116,8 @@ try{
    break
   }catch{Write-Warning 'Falha ao validar o webhook. Confira o segredo de entrada.';continue}
  }
- $bot=(Read-Host 'Username exato do NOVO bot, sem @').Trim()
- if(!$bot){throw 'Informe o bot novo'}
+ $bot=(Read-Host 'Username do bot da PoC 3, sem @').Trim()
+ if($bot -ne 'SidartaERPConsultaPedidosBot'){throw 'Use apenas SidartaERPConsultaPedidosBot neste laboratorio'}
  $token=Read-Host 'Token do NOVO bot (oculto)' -MaskInput
  if($token -notmatch '^\d+:[\w-]+$'){throw 'Formato de token invalido'}
  if((BotCall getMe @{}).username -ne $bot){throw 'Bot divergente'}
@@ -128,6 +134,7 @@ try{
    $m=$u.message
    if(!$m -or $m.chat.type -ne 'private' -or $m.from.is_bot -or $m.from.id -ne $m.chat.id){continue}
    if(!$uid){
+    if((Get-Date) -gt $limit){throw 'Codigo expirado'}
     if($m.text -cne "/start $code"){continue}
     $uid=[long]$m.from.id
     if($uid -le 0){throw 'ID invalido'}
@@ -158,5 +165,6 @@ try{
  }
 }finally{
  if($UsarAtivo){$engine=$null}
+ Clear-PocClipboard
  foreach($p in $api,$engine){if($p){if(!$p.HasExited){$p.Kill($true);$p.WaitForExit()};$p.Dispose()}}
 }

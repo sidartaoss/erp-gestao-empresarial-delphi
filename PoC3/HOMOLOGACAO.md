@@ -29,3 +29,11 @@ O ensaio adicional com teste-n8n.cjs --falha executou a cópia CLI do fluxo com 
 ## Inicialização local
 
 Iniciar-Telegram.cmd usa PowerShell 7 do ambiente local. O script telegram-local.ps1 inicia n8n em 18308 e Horse em 18303 após vinculação. Se o n8n já estiver em execução na sessão de laboratório, usar Iniciar-Telegram.cmd -UsarAtivo apenas se não houver outro consumidor do bot. A rota efetiva está em .lab/telegram-local/webhook-path.txt. A entrada usa getUpdates e encaminha ao webhook local. Não cadastrar setWebhook para esse modo. A base de teste é descartável. Não reutilizar a conta administrativa do laboratório em produção.
+
+## Revisão local da candidata v1.0.0
+
+O executável Win32 existente passou em 12 casos de teste-api.ps1 com Firebird Embedded descartável. Foram conferidos os três estados de pedido, parâmetros inválidos, ausência de token, token incorreto e a mesma resposta 404 para pedido inexistente, outro cliente, vínculo inativo e remetente sem vínculo. As cinco verificações SQL e os seis testes de workflow.test.cjs passaram.
+
+O teste-n8n.cjs com --falha passou com Node 24 e n8n 2.50.21. O teste usou uma cópia do fluxo, sem envio ao Telegram. A instância de homologação tinha três referências distintas de credenciais, duas HTTP e uma Telegram. A revisão conferiu os tipos e as referências, sem exportar segredos.
+
+As evidências reais acima antecedem os ajustes do iniciador. Para validar o iniciador revisado, repetir a vinculação privada e consultar 125 e 127. Conferir também a credencial de saída no nó Responder. O iniciador verifica o bot de entrada e não acessa o token de saída armazenado pelo n8n.

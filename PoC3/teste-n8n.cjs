@@ -5,7 +5,9 @@ const assert=require('node:assert/strict');
 const {workflow:w}=require('./workflow.cjs');
 const cli=path.resolve(process.argv[2]);
 const dir=path.resolve(__dirname,'../.lab');
-const env={...process.env,N8N_USER_FOLDER:path.join(dir,'n8n'),N8N_DIAGNOSTICS_ENABLED:'false',
+const inherited=Object.fromEntries(Object.entries(process.env).filter(([key])=>
+ !/^(N8N_|DB_|WEBHOOK_URL|EXECUTIONS_|QUEUE_|POC3_)/i.test(key)));
+const env={...inherited,N8N_USER_FOLDER:path.join(dir,'n8n'),N8N_DIAGNOSTICS_ENABLED:'false',
  N8N_VERSION_NOTIFICATIONS_ENABLED:'false',N8N_TEMPLATES_ENABLED:'false',
  N8N_RUNNERS_BROKER_PORT:'18319',N8N_PORT:'18318',N8N_LISTEN_ADDRESS:'127.0.0.1'};
 fs.mkdirSync(env.N8N_USER_FOLDER,{recursive:true});
