@@ -22,7 +22,7 @@ function formatar(){
  }
  return [{json:{usuario,texto}}];
 }
-const code=fn=>({jsCode:fn.toString().slice(fn.toString().indexOf('{')+1,-1)});
+const code=fn=>({jsCode:fn.toString().slice(fn.toString().indexOf('{')+1,-1).replace(/\r\n?/g,'\n')});
 const nodes=[];
 function add(name,type,typeVersion,position,parameters,extra={}){
  nodes.push({name,id:'p3-'+nodes.length,type:'n8n-nodes-base.'+type,typeVersion,position,parameters,...extra});
